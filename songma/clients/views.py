@@ -153,13 +153,318 @@ Donne un conseil pratique pour fidéliser ou relancer ce client."""
     return "Nouveau client. Assurez un suivi de qualité pour le transformer en client fidèle."
 
 
+# ===========================================================
+# AJOUT / REMPLACEMENT DANS clients/views.py
+# ===========================================================
+#
+# Cette vue gère les 3 sources d'import qui postent toutes vers la même URL
+# (clients:import), avec un nom de champ différent selon l'onglet utilisé
+# dans le modal du frontend :
+#
+#   - Onglet "Fichier" -> request.FILES['fichier']      (CSV ou Excel)
+#   - Onglet "Texte"   -> request.POST['donnees_texte']  (texte collé, 1 ligne/client)
+#   - Onglet "Vocal"   -> request.POST['transcription']  (texte transcrit par Groq)
+#
+# Les 3 convergent vers le même parseur de lignes texte, puisqu'une ligne de
+# CSV, une ligne collée, ou une phrase dictée ont toutes le même format cible :
+#       Nom Prénom, Téléphone, Localisation
+#
+# Règle de gestion (confirmée) : une ligne invalide ou un téléphone en double
+# est ignorée silencieusement (comptée séparément), le reste de l'import continue.
+#
+# ===========================================================
+
+import csv
+import io
+import re
+import logging
+
+from django.contrib import messages
+from django.shortcuts import render, redirect
+from django.views.decorators.http import require_http_methods
+
+from .models import Client
+
+logger = logging.getLogger(__name__)
+
+# Pour les fichiers Excel (.xlsx/.xls) — nécessite : pip install openpyxl
+try:
+    import openpyxl
+    OPENPYXL_DISPONIBLE = True
+except ImportError:
+    OPENPYXL_DISPONIBLE = False
+
+
+# ---------------------------------------------------------------------------
+# PARSEUR PARTAGÉ : transforme une ligne texte brute en dict de champs Client
+# ---------------------------------------------------------------------------
+
+# Une ligne valide ressemble à : "Sawadogo Moussa, 74 12 25 42, Ouagadougou"
+# ou avec point-virgule : "Sawadogo Moussa; 74122542; Ouagadougou"
+# La localisation est optionnelle.
+
+def parser_ligne_client(ligne):
+    """
+    Parse une ligne texte au format "Nom Prénom, Téléphone, Localisation".
+    Retourne un dict {'nom', 'prenom', 'telephone', 'localisation'} si la ligne
+    est valide (nom + téléphone présents), sinon None.
+    """
+    ligne = ligne.strip()
+    if not ligne:
+        return None
+
+    # Sépare sur virgule OU point-virgule
+    morceaux = [m.strip() for m in re.split(r'[,;]', ligne) if m.strip()]
+    if len(morceaux) < 2:
+        return None  # il faut au moins un nom et un téléphone
+
+    nom_complet_brut = morceaux[0]
+    telephone_brut = morceaux[1]
+    localisation = morceaux[2] if len(morceaux) >= 3 else ''
+
+    # Nettoyage du téléphone : on garde uniquement les chiffres et le +
+    # (utile pour la dictée vocale qui donne parfois "74, 12, 25, 42" éclaté
+    # par les virgules : dans ce cas morceaux[1] ne contiendra qu'un groupe,
+    # voir extraire_telephone_dicte ci-dessous pour le cas vocal complet)
+    telephone = re.sub(r'[^\d+]', '', telephone_brut)
+    if len(telephone) < 8:  # un numéro burkinabè a 8 chiffres minimum
+        return None
+
+    # Nom / prénom : on suppose "Nom Prénom" (premier mot = nom de famille,
+    # reste = prénom(s)), conforme à l'exemple donné dans le formulaire d'import.
+    mots = nom_complet_brut.split()
+    if not mots:
+        return None
+    nom = mots[0]
+    prenom = ' '.join(mots[1:]) if len(mots) > 1 else ''
+
+    return {
+        'nom': nom,
+        'prenom': prenom,
+        'telephone': telephone,
+        'localisation': localisation,
+    }
+
+
+def extraire_telephone_dicte(texte):
+    """
+    Cas spécifique à la dictée vocale : Whisper transcrit souvent un numéro
+    de téléphone comme une suite de groupes séparés par des virgules
+    (ex: "Sawadogo Moussa, 74, 12, 25, 42, Ouagadougou" au lieu de
+    "Sawadogo Moussa, 74122542, Ouagadougou").
+
+    Cette fonction détecte ce motif et reconstitue le numéro avant d'appliquer
+    le parseur standard. Si le motif n'est pas détecté, le texte est renvoyé
+    inchangé (le parseur standard s'en chargera).
+    """
+    morceaux = [m.strip() for m in re.split(r'[,;]', texte) if m.strip()]
+    if len(morceaux) < 3:
+        return texte
+
+    # Repère les morceaux qui sont purement numériques (groupes de 1 à 3 chiffres,
+    # typique d'une dictée "74, 12, 25, 42")
+    indices_numeriques = [
+        i for i, m in enumerate(morceaux)
+        if re.fullmatch(r'\d{1,3}', m.replace(' ', ''))
+    ]
+
+    # On ne fusionne que si on a au moins 3 groupes numériques consécutifs
+    # (un vrai numéro de téléphone burkinabè dicté chiffre par chiffre)
+    if len(indices_numeriques) < 3:
+        return texte
+
+    # Vérifie la consécutivité
+    consecutifs = all(
+        indices_numeriques[i + 1] == indices_numeriques[i] + 1
+        for i in range(len(indices_numeriques) - 1)
+    )
+    if not consecutifs:
+        return texte
+
+    debut, fin = indices_numeriques[0], indices_numeriques[-1]
+    numero_reconstitue = ''.join(morceaux[debut:fin + 1])
+
+    nouveaux_morceaux = morceaux[:debut] + [numero_reconstitue] + morceaux[fin + 1:]
+    return ', '.join(nouveaux_morceaux)
+
+
+def creer_client_depuis_dict(donnees):
+    """
+    Crée un Client à partir d'un dict {'nom', 'prenom', 'telephone', 'localisation'}.
+    Retourne (client, cree) où cree=False si le téléphone existait déjà (doublon ignoré).
+    Lève les erreurs de validation Django normalement (gérées par l'appelant).
+    """
+    if Client.objects.filter(telephone=donnees['telephone']).exists():
+        return None, False
+
+    client = Client.objects.create(
+        nom=donnees['nom'],
+        prenom=donnees['prenom'],
+        telephone=donnees['telephone'],
+        localisation=donnees['localisation'],
+    )
+    return client, True
+
+
+def traiter_lignes_texte(texte_brut, est_dictee=False):
+    """
+    Parse un bloc de texte multi-lignes (1 client par ligne) et crée les clients.
+    Retourne un résumé : {'crees': int, 'ignorees': int, 'doublons': int}
+    """
+    resultat = {'crees': 0, 'ignorees': 0, 'doublons': 0}
+
+    for ligne in texte_brut.splitlines():
+        ligne = ligne.strip()
+        if not ligne:
+            continue
+
+        if est_dictee:
+            ligne = extraire_telephone_dicte(ligne)
+
+        donnees = parser_ligne_client(ligne)
+        if donnees is None:
+            resultat['ignorees'] += 1
+            continue
+
+        try:
+            client, cree = creer_client_depuis_dict(donnees)
+            if cree:
+                resultat['crees'] += 1
+            else:
+                resultat['doublons'] += 1
+        except Exception:
+            logger.exception("Erreur lors de la création d'un client depuis : %r", ligne)
+            resultat['ignorees'] += 1
+
+    return resultat
+
+
+def traiter_fichier_csv(fichier):
+    """Parse un fichier CSV uploadé et crée les clients ligne par ligne."""
+    resultat = {'crees': 0, 'ignorees': 0, 'doublons': 0}
+
+    contenu = fichier.read().decode('utf-8-sig', errors='ignore')
+    lecteur = csv.reader(io.StringIO(contenu))
+
+    for ligne_cells in lecteur:
+        if not ligne_cells:
+            continue
+        ligne_texte = ', '.join(c.strip() for c in ligne_cells if c.strip())
+        donnees = parser_ligne_client(ligne_texte)
+        if donnees is None:
+            resultat['ignorees'] += 1
+            continue
+        try:
+            client, cree = creer_client_depuis_dict(donnees)
+            resultat['crees' if cree else 'doublons'] += 1
+        except Exception:
+            logger.exception("Erreur création client depuis ligne CSV : %r", ligne_cells)
+            resultat['ignorees'] += 1
+
+    return resultat
+
+
+def traiter_fichier_excel(fichier):
+    """Parse un fichier Excel (.xlsx/.xls) uploadé et crée les clients ligne par ligne."""
+    resultat = {'crees': 0, 'ignorees': 0, 'doublons': 0}
+
+    if not OPENPYXL_DISPONIBLE:
+        raise RuntimeError(
+            "Le support des fichiers Excel nécessite le paquet openpyxl : "
+            "pip install openpyxl"
+        )
+
+    classeur = openpyxl.load_workbook(fichier, read_only=True, data_only=True)
+    feuille = classeur.active
+
+    for ligne_cells in feuille.iter_rows(values_only=True):
+        if not ligne_cells:
+            continue
+        valeurs = [str(c).strip() for c in ligne_cells if c is not None and str(c).strip()]
+        if not valeurs:
+            continue
+        ligne_texte = ', '.join(valeurs)
+        donnees = parser_ligne_client(ligne_texte)
+        if donnees is None:
+            resultat['ignorees'] += 1
+            continue
+        try:
+            client, cree = creer_client_depuis_dict(donnees)
+            resultat['crees' if cree else 'doublons'] += 1
+        except Exception:
+            logger.exception("Erreur création client depuis ligne Excel : %r", ligne_cells)
+            resultat['ignorees'] += 1
+
+    return resultat
+
+
+def message_resultat_import(resultat):
+    """Construit un message utilisateur clair à partir du résumé d'import."""
+    parties = []
+    if resultat['crees']:
+        parties.append(f"{resultat['crees']} client{'s' if resultat['crees'] > 1 else ''} créé{'s' if resultat['crees'] > 1 else ''}")
+    if resultat['doublons']:
+        parties.append(f"{resultat['doublons']} doublon{'s' if resultat['doublons'] > 1 else ''} ignoré{'s' if resultat['doublons'] > 1 else ''} (téléphone déjà existant)")
+    if resultat['ignorees']:
+        parties.append(f"{resultat['ignorees']} ligne{'s' if resultat['ignorees'] > 1 else ''} invalide{'s' if resultat['ignorees'] > 1 else ''} ignorée{'s' if resultat['ignorees'] > 1 else ''}")
+
+    if not parties:
+        return "Aucune donnée valide trouvée.", False
+
+    return " · ".join(parties), resultat['crees'] > 0
+
+
+@require_http_methods(["GET", "POST"])
 def import_clients(request):
-    return render(request, 'clients/import.html')
+    if request.method == "GET":
+        return redirect('clients:liste')
 
-# Limite Groq : 25 Mo par fichier audio (largement suffisant pour une note vocale courte)
-TAILLE_MAX_AUDIO = 25 * 1024 * 1024  # 25 Mo
+    fichier = request.FILES.get('fichier')
+    donnees_texte = request.POST.get('donnees_texte', '').strip()
+    transcription = request.POST.get('transcription', '').strip()
 
-# Formats acceptés par l'API Groq (la liste officielle de l'API)
+    try:
+        if fichier:
+            nom_fichier = fichier.name.lower()
+            if nom_fichier.endswith('.csv'):
+                resultat = traiter_fichier_csv(fichier)
+            elif nom_fichier.endswith(('.xlsx', '.xls')):
+                resultat = traiter_fichier_excel(fichier)
+            else:
+                messages.error(request, "Format de fichier non supporté. Utilisez CSV ou Excel.")
+                return redirect('clients:liste')
+
+        elif donnees_texte:
+            resultat = traiter_lignes_texte(donnees_texte, est_dictee=False)
+
+        elif transcription:
+            resultat = traiter_lignes_texte(transcription, est_dictee=True)
+
+        else:
+            messages.error(request, "Aucune donnée à importer.")
+            return redirect('clients:liste')
+
+    except RuntimeError as e:
+        # Ex : openpyxl manquant
+        messages.error(request, str(e))
+        return redirect('clients:liste')
+    except Exception:
+        logger.exception("Erreur inattendue lors de l'import clients")
+        messages.error(request, "Une erreur inattendue est survenue pendant l'import.")
+        return redirect('clients:liste')
+
+    texte_resultat, succes = message_resultat_import(resultat)
+    if succes:
+        messages.success(request, texte_resultat)
+    else:
+        messages.error(request, texte_resultat)
+
+    return redirect('clients:liste')
+
+
+TAILLE_MAX_AUDIO = 25 * 1024 * 1024  
+
+
 FORMATS_AUDIO_ACCEPTES = {
     "audio/webm", "audio/wav", "audio/wave", "audio/x-wav",
     "audio/mp4", "audio/m4a", "audio/mpeg", "audio/mp3",
@@ -210,8 +515,14 @@ def transcrire_audio(request):
 
         transcription = client.audio.transcriptions.create(
             file=(nom_fichier, contenu),
-            model="whisper-large-v3-turbo",  # rapide, multilingue, largement suffisant ici
-            language="fr",                    # tes clients dictent en français
+            model="whisper-large-v3-turbo",  
+            language="fr",                    
+            prompt=(
+                "Dictée de coordonnées client au Burkina Faso. "
+                "Format : Nom Prénom, numéro de téléphone, ville. "
+                "Exemple : Sawadogo Moussa, 74 12 25 42, Ouagadougou. "
+                "Villes courantes : Ouagadougou, Bobo-Dioulasso, Koudougou, Banfora."
+            ),
             response_format="text",
             temperature=0.0,
         )

@@ -673,7 +673,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const voiceFallbackBtn = document.getElementById('voiceFallbackBtn');
   const reRecordBtn = document.getElementById('reRecordBtn');
 
-   const TRANSCRIBE_ENDPOINT = "{% url 'clients:liste' %}"; 
+   const TRANSCRIBE_ENDPOINT = "{% url 'clients:transcrire_audio' %}"; 
 
   let mediaRecorder = null;
   let audioChunks = [];
