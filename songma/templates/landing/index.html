@@ -1,0 +1,334 @@
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Songma — Copilote IA pour PME africaines</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Icônes Tabler — indispensable -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Poppins',sans-serif;}
+.btn-primary{background:#6366F1;color:#fff;padding:12px 24px;border-radius:10px;font-size:14px;font-weight:600;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:background .15s,transform .1s;}
+.btn-primary:hover{background:#4F46E5;transform:translateY(-1px);}
+.btn-outline{background:#fff;color:#6366F1;padding:12px 24px;border-radius:10px;font-size:14px;font-weight:600;border:1.5px solid #6366F1;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:all .15s;}
+.btn-outline:hover{background:#F5F5FF;transform:translateY(-1px);}
+.badge-pill{background:#EEF2FF;color:#4F46E5;padding:6px 14px;border-radius:100px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;}
+.feature-card{background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:22px;transition:box-shadow .2s,transform .2s;}
+.feature-card:hover{box-shadow:0 8px 32px rgba(99,102,241,.1);transform:translateY(-3px);}
+.feature-icon{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+.stat-item{text-align:center;padding:20px;}
+.avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+</style>
+
+<div style="background:#fff;font-family:'Poppins',sans-serif;">
+
+  <!-- NAV -->
+  <nav style="position:sticky;top:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid #F1F5F9;padding:0 48px;height:64px;display:flex;align-items:center;justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:36px;height:36px;background:#6366F1;border-radius:9px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-bolt" style="color:#fff;font-size:18px;" aria-hidden="true"></i>
+      </div>
+      <span style="font-size:18px;font-weight:700;color:#0F172A;letter-spacing:-.4px;">Songma</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:28px;">
+      <a href="#" style="font-size:13px;font-weight:500;color:#64748B;text-decoration:none;">Fonctionnalités</a>
+      <a href="#" style="font-size:13px;font-weight:500;color:#64748B;text-decoration:none;">Tarifs</a>
+      <a href="#" style="font-size:13px;font-weight:500;color:#64748B;text-decoration:none;">À propos</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a href="{% url 'accounts:connexion' %}" class="btn-outline" style="padding:9px 20px;font-size:13px;">
+        <i class="ti ti-login" style="font-size:15px;" aria-hidden="true"></i> Connexion
+      </a>
+      <a href="{% url 'accounts:inscription' %}" class="btn-primary" style="padding:9px 20px;font-size:13px;">
+        <i class="ti ti-user-plus" style="font-size:15px;" aria-hidden="true"></i> S'inscrire
+      </a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section style="padding:72px 48px 60px;text-align:center;background:linear-gradient(180deg,#F8F8FF 0%,#fff 100%);">
+    <div class="badge-pill" style="margin-bottom:20px;">
+      <i class="ti ti-sparkles" style="font-size:13px;" aria-hidden="true"></i> Copilote IA pour PME africaines
+    </div>
+    <h1 style="font-size:52px;font-weight:700;color:#0F172A;letter-spacing:-1.5px;line-height:1.1;max-width:720px;margin:0 auto 20px;">
+      Gérez votre boutique<br>
+      <span style="color:#6366F1;">avec l'intelligence artificielle</span>
+    </h1>
+    <p style="font-size:17px;color:#64748B;max-width:520px;margin:0 auto 36px;line-height:1.7;font-weight:400;">
+      Songma aide les petites entreprises africaines à gérer leurs clients, leurs ventes et leurs décisions — simplement, en français.
+    </p>
+    <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;">
+      <a href="{% url 'accounts:connexion' %}"  class="btn-primary" style="font-size:15px;padding:14px 28px;">
+        Commencer gratuitement <i class="ti ti-arrow-right" style="font-size:16px;" aria-hidden="true"></i>
+      </a>
+      <a href="{% url 'accounts:connexion' %}" class="btn-outline" style="font-size:15px;padding:14px 28px;border-color:#E2E8F0;color:#475569;">
+        <i class="ti ti-player-play" style="font-size:16px;" aria-hidden="true"></i> Voir la démo
+      </a>
+    </div>
+    <p style="font-size:12px;color:#94A3B8;margin-top:16px;">Aucune carte bancaire requise · Gratuit pendant 30 jours</p>
+
+    <!-- Dashboard preview -->
+    <div style="margin-top:52px;background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:0;overflow:hidden;box-shadow:0 20px 60px rgba(99,102,241,.12),0 4px 16px rgba(0,0,0,.06);max-width:760px;margin-left:auto;margin-right:auto;">
+      <!-- Mini dashboard -->
+      <div style="background:#F8FAFC;padding:10px 14px;border-bottom:1px solid #F1F5F9;display:flex;align-items:center;gap:6px;">
+        <div style="width:10px;height:10px;border-radius:50%;background:#FC5353;"></div>
+        <div style="width:10px;height:10px;border-radius:50%;background:#FDBC40;"></div>
+        <div style="width:10px;height:10px;border-radius:50%;background:#34C749;"></div>
+        <span style="font-size:11px;color:#94A3B8;margin-left:8px;">app.songma.ai/dashboard</span>
+      </div>
+      <div style="display:flex;height:260px;">
+        <div style="width:140px;background:#fff;border-right:1px solid #F1F5F9;padding:12px 0;">
+          <div style="padding:8px 12px;margin:2px 6px;border-radius:8px;background:#6366F1;display:flex;align-items:center;gap:8px;">
+            <i class="ti ti-layout-dashboard" style="color:#fff;font-size:14px;" aria-hidden="true"></i>
+            <span style="font-size:11px;font-weight:600;color:#fff;">Dashboard</span>
+          </div>
+          <div style="padding:8px 12px;margin:2px 6px;border-radius:8px;display:flex;align-items:center;gap:8px;">
+            <i class="ti ti-users" style="color:#94A3B8;font-size:14px;" aria-hidden="true"></i>
+            <span style="font-size:11px;color:#64748B;">Clients</span>
+          </div>
+          <div style="padding:8px 12px;margin:2px 6px;border-radius:8px;display:flex;align-items:center;gap:8px;">
+            <i class="ti ti-receipt" style="color:#94A3B8;font-size:14px;" aria-hidden="true"></i>
+            <span style="font-size:11px;color:#64748B;">Ventes</span>
+          </div>
+          <div style="padding:8px 12px;margin:2px 6px;border-radius:8px;display:flex;align-items:center;gap:8px;">
+            <i class="ti ti-message-2" style="color:#94A3B8;font-size:14px;" aria-hidden="true"></i>
+            <span style="font-size:11px;color:#64748B;">Messages</span>
+          </div>
+        </div>
+        <div style="flex:1;padding:14px;background:#F8FAFC;">
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+            <div style="background:#fff;border-radius:10px;border:1px solid #F1F5F9;padding:10px 12px;">
+              <p style="font-size:10px;color:#94A3B8;font-weight:500;margin-bottom:4px;">CLIENTS</p>
+              <p style="font-size:20px;font-weight:700;color:#0F172A;">142</p>
+              <p style="font-size:10px;color:#10B981;font-weight:600;">↑ +8%</p>
+            </div>
+            <div style="background:#fff;border-radius:10px;border:1px solid #F1F5F9;padding:10px 12px;">
+              <p style="font-size:10px;color:#94A3B8;font-weight:500;margin-bottom:4px;">VENTES</p>
+              <p style="font-size:20px;font-weight:700;color:#0F172A;">87k</p>
+              <p style="font-size:10px;color:#10B981;font-weight:600;">↑ +12%</p>
+            </div>
+            <div style="background:#fff;border-radius:10px;border:1px solid #F1F5F9;padding:10px 12px;">
+              <p style="font-size:10px;color:#94A3B8;font-weight:500;margin-bottom:4px;">INACTIFS</p>
+              <p style="font-size:20px;font-weight:700;color:#F43F5E;">12</p>
+              <p style="font-size:10px;color:#F43F5E;font-weight:600;">À relancer</p>
+            </div>
+          </div>
+          <div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:10px 12px;margin-bottom:8px;">
+            <p style="font-size:10px;font-weight:600;color:#4F46E5;margin-bottom:3px;display:flex;align-items:center;gap:4px;">
+              <i class="ti ti-sparkles" style="font-size:12px;" aria-hidden="true"></i> Conseil IA
+            </p>
+            <p style="font-size:11px;color:#3730A3;line-height:1.5;">12 clients inactifs depuis 30j. Lancez une relance SMS avec une promo de 10% pour maximiser les retours.</p>
+          </div>
+          <div style="background:#fff;border-radius:10px;border:1px solid #F1F5F9;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="avatar" style="background:#FEF3C7;color:#92400E;width:28px;height:28px;font-size:10px;">KJ</div>
+              <div>
+                <p style="font-size:11px;font-weight:600;color:#0F172A;">Kassande Judicael</p>
+                <p style="font-size:10px;color:#94A3B8;">10 000 FCFA · Wave</p>
+              </div>
+            </div>
+            <span style="background:#DCFCE7;color:#166534;font-size:10px;font-weight:600;padding:3px 8px;border-radius:5px;">Payé</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGOS / SOCIAL PROOF -->
+  <section style="padding:24px 48px;border-top:1px solid #F8FAFC;border-bottom:1px solid #F8FAFC;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;">
+    <p style="font-size:12px;color:#94A3B8;font-weight:500;margin-right:8px;">Compatible avec :</p>
+    <div style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1px solid #F1F5F9;border-radius:8px;padding:7px 14px;">
+      <i class="ti ti-brand-whatsapp" style="font-size:17px;color:#25D366;" aria-hidden="true"></i>
+      <span style="font-size:12px;font-weight:600;color:#374151;">WhatsApp</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1px solid #F1F5F9;border-radius:8px;padding:7px 14px;">
+      <i class="ti ti-credit-card" style="font-size:17px;color:#F97316;" aria-hidden="true"></i>
+      <span style="font-size:12px;font-weight:600;color:#374151;">Orange Money</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1px solid #F1F5F9;border-radius:8px;padding:7px 14px;">
+      <i class="ti ti-wave-square" style="font-size:17px;color:#0EA5E9;" aria-hidden="true"></i>
+      <span style="font-size:12px;font-weight:600;color:#374151;">Wave</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1px solid #F1F5F9;border-radius:8px;padding:7px 14px;">
+      <i class="ti ti-file-spreadsheet" style="font-size:17px;color:#10B981;" aria-hidden="true"></i>
+      <span style="font-size:12px;font-weight:600;color:#374151;">Excel / CSV</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1px solid #F1F5F9;border-radius:8px;padding:7px 14px;">
+      <i class="ti ti-message" style="font-size:17px;color:#6366F1;" aria-hidden="true"></i>
+      <span style="font-size:12px;font-weight:600;color:#374151;">SMS</span>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section style="padding:64px 48px;">
+    <div style="text-align:center;margin-bottom:44px;">
+      <div class="badge-pill" style="margin-bottom:14px;">
+        <i class="ti ti-list-check" style="font-size:13px;" aria-hidden="true"></i> Fonctionnalités
+      </div>
+      <h2 style="font-size:36px;font-weight:700;color:#0F172A;letter-spacing:-.8px;margin-bottom:12px;">Tout ce dont votre PME a besoin</h2>
+      <p style="font-size:15px;color:#64748B;max-width:480px;margin:0 auto;">Un seul outil pour gérer vos clients, vos ventes, votre communication et prendre de meilleures décisions.</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:900px;margin:0 auto;">
+      <div class="feature-card">
+        <div class="feature-icon" style="background:#EEF2FF;">
+          <i class="ti ti-users" style="font-size:22px;color:#6366F1;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:15px;font-weight:600;color:#0F172A;margin-bottom:8px;">Gestion clients</p>
+        <p style="font-size:13px;color:#64748B;line-height:1.6;">Fiches automatiques, segmentation intelligente, historique complet de chaque client.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:#F0FDF4;">
+          <i class="ti ti-receipt" style="font-size:22px;color:#10B981;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:15px;font-weight:600;color:#0F172A;margin-bottom:8px;">Ventes & factures</p>
+        <p style="font-size:13px;color:#64748B;line-height:1.6;">Enregistrez chaque vente, générez des factures et suivez votre stock en temps réel.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:#FFF7ED;">
+          <i class="ti ti-message-2" style="font-size:22px;color:#F97316;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:15px;font-weight:600;color:#0F172A;margin-bottom:8px;">Communication</p>
+        <p style="font-size:13px;color:#64748B;line-height:1.6;">Envoyez des SMS et WhatsApp automatiques à vos clients selon leur segment.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:#FDF2F8;">
+          <i class="ti ti-sparkles" style="font-size:22px;color:#A855F7;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:15px;font-weight:600;color:#0F172A;margin-bottom:8px;">Copilote IA</p>
+        <p style="font-size:13px;color:#64748B;line-height:1.6;">Conseils personnalisés, alertes intelligentes et recommandations stratégiques en temps réel.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:#FFF1F2;">
+          <i class="ti ti-chart-pie" style="font-size:22px;color:#F43F5E;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:15px;font-weight:600;color:#0F172A;margin-bottom:8px;">Rapports & analyses</p>
+        <p style="font-size:13px;color:#64748B;line-height:1.6;">Tableaux de bord clairs, export Excel, et rapports hebdomadaires automatiques.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:#EFF6FF;">
+          <i class="ti ti-file-import" style="font-size:22px;color:#3B82F6;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:15px;font-weight:600;color:#0F172A;margin-bottom:8px;">Import facile</p>
+        <p style="font-size:13px;color:#64748B;line-height:1.6;">Importez vos clients depuis Excel, PDF, image ou par vocal. Aucune saisie manuelle.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section style="background:#6366F1;padding:48px;display:grid;grid-template-columns:repeat(3,1fr);gap:0;">
+    <div class="stat-item" style="border-right:1px solid rgba(255,255,255,.15);">
+      <p style="font-size:42px;font-weight:700;color:#fff;letter-spacing:-1px;">500+</p>
+      <p style="font-size:14px;color:rgba(255,255,255,.7);margin-top:4px;font-weight:500;">PME utilisatrices</p>
+    </div>
+    <div class="stat-item" style="border-right:1px solid rgba(255,255,255,.15);">
+      <p style="font-size:42px;font-weight:700;color:#fff;letter-spacing:-1px;">10M+</p>
+      <p style="font-size:14px;color:rgba(255,255,255,.7);margin-top:4px;font-weight:500;">FCFA gérés / mois</p>
+    </div>
+    <div class="stat-item">
+      <p style="font-size:42px;font-weight:700;color:#fff;letter-spacing:-1px;">4 pays</p>
+      <p style="font-size:14px;color:rgba(255,255,255,.7);margin-top:4px;font-weight:500;">Sénégal, Côte d'Ivoire, Mali, Burkina</p>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section style="padding:64px 48px;background:#F8FAFC;">
+    <div style="text-align:center;margin-bottom:40px;">
+      <h2 style="font-size:32px;font-weight:700;color:#0F172A;letter-spacing:-.6px;">Ils nous font confiance</h2>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:900px;margin:0 auto;">
+      <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:22px;">
+        <div style="display:flex;gap:2px;margin-bottom:12px;">
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:13px;color:#374151;line-height:1.7;margin-bottom:16px;">"Songma m'a permis de suivre mes 80 clients sans carnet. L'IA me dit qui relancer chaque semaine."</p>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar" style="background:#FEF3C7;color:#92400E;">MK</div>
+          <div>
+            <p style="font-size:13px;font-weight:600;color:#0F172A;">Mariama Kouyaté</p>
+            <p style="font-size:11px;color:#94A3B8;">Boutique pagne · Dakar</p>
+          </div>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:22px;">
+        <div style="display:flex;gap:2px;margin-bottom:12px;">
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:13px;color:#374151;line-height:1.7;margin-bottom:16px;">"J'importe mon fichier Excel chaque lundi et Songma génère automatiquement les relances Wave."</p>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar" style="background:#EDE9FE;color:#5B21B6;">OD</div>
+          <div>
+            <p style="font-size:13px;font-weight:600;color:#0F172A;">Oumar Diallo</p>
+            <p style="font-size:11px;color:#94A3B8;">Épicerie · Abidjan</p>
+          </div>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:22px;">
+        <div style="display:flex;gap:2px;margin-bottom:12px;">
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+          <i class="ti ti-star-filled" style="font-size:14px;color:#F59E0B;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:13px;color:#374151;line-height:1.7;margin-bottom:16px;">"Simple, rapide et en français. Même ma caissière l'utilise sans formation."</p>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="avatar" style="background:#DCFCE7;color:#166534;">FT</div>
+          <div>
+            <p style="font-size:13px;font-weight:600;color:#0F172A;">Fatoumata Touré</p>
+            <p style="font-size:11px;color:#94A3B8;">Salon de coiffure · Bamako</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA FINAL -->
+  <section style="padding:64px 48px;text-align:center;background:#fff;">
+    <div style="background:#6366F1;border-radius:20px;padding:56px 48px;max-width:700px;margin:0 auto;">
+      <h2 style="font-size:34px;font-weight:700;color:#fff;letter-spacing:-.6px;margin-bottom:14px;">Prêt à transformer votre PME ?</h2>
+      <p style="font-size:15px;color:rgba(255,255,255,.8);margin-bottom:32px;line-height:1.7;">Rejoignez des centaines de commerçants qui utilisent Songma pour développer leur activité.</p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;">
+        <a href="{% url 'accounts:inscription' %}"  style="background:#fff;color:#6366F1;padding:14px 28px;border-radius:10px;font-size:15px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:8px;">
+          <i class="ti ti-user-plus" style="font-size:16px;" aria-hidden="true"></i> Créer un compte gratuit
+        </a>
+        <a href="{% url 'accounts:connexion' %}"  style="background:rgba(255,255,255,.15);color:#fff;padding:14px 28px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none;border:1.5px solid rgba(255,255,255,.3);display:inline-flex;align-items:center;gap:8px;">
+          <i class="ti ti-login" style="font-size:16px;" aria-hidden="true"></i> Se connecter
+        </a>
+      </div>
+      <p style="font-size:12px;color:rgba(255,255,255,.5);margin-top:16px;">Gratuit 30 jours · Sans carte bancaire · Annulation à tout moment</p>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer style="background:#0F172A;padding:36px 48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:30px;height:30px;background:#6366F1;border-radius:7px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-bolt" style="color:#fff;font-size:15px;" aria-hidden="true"></i>
+      </div>
+      <span style="font-size:15px;font-weight:700;color:#fff;">Songma</span>
+    </div>
+    <p style="font-size:12px;color:#475569;">© 2026 Songma · Team YELEN · Tous droits réservés</p>
+    <div style="display:flex;gap:20px;">
+      <a href="#" style="font-size:12px;color:#475569;text-decoration:none;">Confidentialité</a>
+      <a href="#" style="font-size:12px;color:#475569;text-decoration:none;">Conditions</a>
+      <a href="#" style="font-size:12px;color:#475569;text-decoration:none;">Contact</a>
+    </div>
+  </footer>
+
+</div>

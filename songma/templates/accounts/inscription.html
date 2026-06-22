@@ -1,0 +1,184 @@
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Songma — Copilote IA pour PME africaines</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Icônes Tabler — indispensable -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+</head>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',sans-serif;}
+.input-group{margin-bottom:16px;}
+.input-group label{display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;}
+.input-group input,.input-group select{width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:11px 14px;font-size:14px;color:#111827;outline:none;font-family:'Inter',sans-serif;background:#fff;transition:border .15s,box-shadow .15s;}
+.input-group input:focus,.input-group select:focus{border-color:#6366F1;box-shadow:0 0 0 4px rgba(99,102,241,.08);}
+.input-group input::placeholder{color:#9CA3AF;}
+.btn-submit{width:100%;background:#6366F1;color:#fff;padding:13px;border-radius:10px;font-size:15px;font-weight:600;border:none;cursor:pointer;font-family:'Inter',sans-serif;transition:background .15s;}
+.btn-submit:hover{background:#4F46E5;}
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0;}
+.divider span{font-size:12px;color:#9CA3AF;white-space:nowrap;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:#E5E7EB;}
+</style>
+
+<div style="display:flex;min-height:600px;font-family:'Poppins',sans-serif;">
+
+  <!-- Panneau gauche -->
+  <div style="width:42%;background:#6366F1;padding:48px 40px;display:flex;flex-direction:column;justify-content:space-between;">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:48px;">
+        <div style="width:36px;height:36px;background:rgba(255,255,255,.2);border-radius:9px;display:flex;align-items:center;justify-content:center;">
+          <i class="ti ti-bolt" style="color:#fff;font-size:18px;" aria-hidden="true"></i>
+        </div>
+        <span style="font-size:18px;font-weight:700;color:#fff;">Songma</span>
+      </div>
+      <h2 style="font-size:30px;font-weight:700;color:#fff;letter-spacing:-.6px;line-height:1.2;margin-bottom:16px;">Développez votre activité avec l'IA</h2>
+      <p style="font-size:14px;color:rgba(255,255,255,.75);line-height:1.7;">Rejoignez des centaines de commerçants africains qui utilisent Songma pour mieux gérer leurs clients et leurs ventes.</p>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:flex-start;gap:12px;">
+        <div style="width:28px;height:28px;background:rgba(255,255,255,.15);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">
+          <i class="ti ti-users" style="font-size:14px;color:#fff;" aria-hidden="true"></i>
+        </div>
+        <div>
+          <p style="font-size:13px;font-weight:600;color:#fff;">Gestion clients automatique</p>
+          <p style="font-size:12px;color:rgba(255,255,255,.6);margin-top:2px;">Fiches, segments, historique — sans saisie manuelle</p>
+        </div>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:12px;">
+        <div style="width:28px;height:28px;background:rgba(255,255,255,.15);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">
+          <i class="ti ti-sparkles" style="font-size:14px;color:#fff;" aria-hidden="true"></i>
+        </div>
+        <div>
+          <p style="font-size:13px;font-weight:600;color:#fff;">Conseils IA personnalisés</p>
+          <p style="font-size:12px;color:rgba(255,255,255,.6);margin-top:2px;">Des recommandations adaptées à votre boutique</p>
+        </div>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:12px;">
+        <div style="width:28px;height:28px;background:rgba(255,255,255,.15);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">
+          <i class="ti ti-shield-check" style="font-size:14px;color:#fff;" aria-hidden="true"></i>
+        </div>
+        <div>
+          <p style="font-size:13px;font-weight:600;color:#fff;">Gratuit 30 jours</p>
+          <p style="font-size:12px;color:rgba(255,255,255,.6);margin-top:2px;">Sans carte bancaire, annulation à tout moment</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;margin-top:32px;">
+      <div style="display:flex;">
+        <div style="width:28px;height:28px;border-radius:50%;background:#FEF3C7;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#92400E;border:2px solid #6366F1;margin-left:-6px;">MK</div>
+        <div style="width:28px;height:28px;border-radius:50%;background:#EDE9FE;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#5B21B6;border:2px solid #6366F1;margin-left:-6px;">OD</div>
+        <div style="width:28px;height:28px;border-radius:50%;background:#DCFCE7;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#166534;border:2px solid #6366F1;margin-left:-6px;">FT</div>
+        <div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;border:2px solid #6366F1;margin-left:-6px;">+497</div>
+      </div>
+      <p style="font-size:12px;color:rgba(255,255,255,.75);">500+ commerçants nous font confiance</p>
+    </div>
+  </div>
+
+  <!-- Panneau droit — formulaire -->
+  <div style="flex:1;background:#fff;padding:48px 44px;display:flex;flex-direction:column;justify-content:center;">
+  <div style="max-width:380px;margin:0 auto;width:100%;">
+    <h1 style="font-size:26px;font-weight:700;color:#0F172A;letter-spacing:-.5px;margin-bottom:6px;">Créer un compte</h1>
+    <p style="font-size:14px;color:#64748B;margin-bottom:28px;">Démarrez gratuitement, sans carte bancaire.</p>
+
+    <!-- ✅ form + method + action + csrf -->
+    <form method="post" action="{% url 'accounts:inscription' %}">
+      {% csrf_token %}
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="input-group" style="margin-bottom:0;">
+          <label>Prénom</label>
+          <input type="text" name="prenom" placeholder="Mamadou" required> <!-- ✅ name -->
+        </div>
+        <div class="input-group" style="margin-bottom:0;">
+          <label>Nom</label>
+          <input type="text" name="nom" placeholder="Diallo" required> <!-- ✅ name -->
+        </div>
+      </div>
+      <div style="height:16px;"></div>
+
+      <div class="input-group">
+        <label>Nom de votre boutique</label>
+        <input type="text" name="boutique" placeholder="Ex: Boutique Mariama"> <!-- ✅ name -->
+      </div>
+
+      <div class="input-group">
+        <label>Pays</label>
+        <select name="pays"> <!-- ✅ name -->
+          <option value="BF">Burkina Faso</option>
+          <option value="ML">Mali</option>
+          <option value="CI">Côte d'Ivoire</option>
+          <option value="SN">Sénégal</option>
+          <option value="CM">Cameroun</option>
+          <option value="AU">Autre</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label>Numéro de téléphone</label>
+        <div style="display:flex;gap:8px;">
+          <div style="background:#F8FAFC;border:1.5px solid #E5E7EB;border-radius:10px;padding:11px 12px;font-size:14px;color:#374151;white-space:nowrap;font-weight:500;">🇧🇫 +226</div>
+          <input type="tel" name="telephone" placeholder="77 000 00 00" style="flex:1;" required> <!-- ✅ name -->
+        </div>
+      </div>
+
+      <div class="input-group">
+        <label>Mot de passe</label>
+        <div style="position:relative;">
+          <input type="password" name="password" placeholder="Min. 8 caractères" style="padding-right:44px;" required> <!-- ✅ name -->
+          <div style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;">
+            <i class="ti ti-eye" style="font-size:17px;color:#9CA3AF;" aria-hidden="true"></i>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:20px;">
+        <input type="checkbox" name="conditions" required style="width:16px;height:16px;margin-top:2px;accent-color:#6366F1;flex-shrink:0;"> <!-- ✅ name + required -->
+        <p style="font-size:12px;color:#64748B;line-height:1.6;">J'accepte les <a href="#" style="color:#6366F1;text-decoration:none;font-weight:500;">conditions d'utilisation</a> et la <a href="#" style="color:#6366F1;text-decoration:none;font-weight:500;">politique de confidentialité</a></p>
+      </div>
+
+      <!-- Affichage des erreurs Django -->
+      {% if messages %}
+        {% for message in messages %}
+          <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;color:#991B1B;">
+            <i class="ti ti-alert-circle" style="font-size:15px;vertical-align:-2px;margin-right:6px;" aria-hidden="true"></i>
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <button type="submit" class="btn-submit">
+        Créer mon compte gratuit
+      </button>
+
+    </form>
+    <!-- ✅ fin form avant les boutons sociaux -->
+
+    <div class="divider"><span>ou continuer avec</span></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;">
+      <button style="background:#fff;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px;font-size:13px;font-weight:500;color:#374151;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Inter',sans-serif;">
+        <i class="ti ti-brand-google" style="font-size:17px;color:#EA4335;" aria-hidden="true"></i> Google
+      </button>
+      <button style="background:#fff;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px;font-size:13px;font-weight:500;color:#374151;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Inter',sans-serif;">
+        <i class="ti ti-brand-whatsapp" style="font-size:17px;color:#25D366;" aria-hidden="true"></i> WhatsApp
+      </button>
+    </div>
+
+    <p style="text-align:center;font-size:13px;color:#64748B;">
+      Déjà un compte ? 
+      <a href="{% url 'accounts:connexion' %}" style="color:#6366F1;font-weight:600;text-decoration:none;">Se connecter →</a>
+    </p>
+  </div>
+</div>
+
+</div>

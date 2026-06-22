@@ -1,0 +1,849 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Clients — Songma{% endblock %}
+{% block page_title %}Clients{% endblock %}
+{% block page_subtitle %}{{ nb_total }} client{{ nb_total|pluralize }} enregistré{{ nb_total|pluralize }}{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sg-bg: #FAFAFB;
+    --sg-ink: #16161D;
+    --sg-ink-soft: #6B6B76;
+    --sg-line: #ECECF0;
+    --sg-indigo: #5B5FEF;
+    --sg-indigo-deep: #4346C7;
+    --sg-indigo-tint: #EFEFFE;
+    --sg-vip: #8B5CF6;
+    --sg-vip-tint: #F3EEFF;
+    --sg-fidele: #10B981;
+    --sg-fidele-tint: #E9FBF3;
+    --sg-nouveau: #F59E0B;
+    --sg-nouveau-tint: #FFF6E5;
+    --sg-inactif: #EF4444;
+    --sg-inactif-tint: #FDECEC;
+    --sg-shadow: 0 1px 2px rgba(20,20,40,0.04), 0 8px 24px -8px rgba(20,20,40,0.06);
+    --sg-shadow-lift: 0 12px 32px -12px rgba(20,20,40,0.18);
+  }
+
+  body{ background: var(--sg-bg); font-family:'Poppins', sans-serif; color: var(--sg-ink); }
+  .sg-display{ font-family:'Sora', sans-serif; letter-spacing:-0.01em; }
+
+  /* ---------- Cartes & métriques ---------- */
+  .sg-stat{
+    background:#fff; border:1px solid var(--sg-line); border-radius:16px;
+    padding:18px 20px; box-shadow: var(--sg-shadow);
+    transition: transform .15s ease, box-shadow .15s ease;
+    position:relative; overflow:hidden;
+  }
+  .sg-stat::before{
+    content:''; position:absolute; top:0; left:0; width:3px; height:100%;
+    background: var(--sg-accent, var(--sg-indigo));
+  }
+  .sg-stat:hover{ transform: translateY(-2px); box-shadow: var(--sg-shadow-lift); }
+  .sg-stat-label{ font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--sg-ink-soft); margin-bottom:6px; }
+  .sg-stat-value{ font-family:'Sora',sans-serif; font-size:28px; font-weight:700; line-height:1; }
+
+  .sg-card{
+    background:#fff; border:1px solid var(--sg-line); border-radius:20px;
+    box-shadow: var(--sg-shadow); overflow:hidden;
+  }
+
+  /* ---------- Segments (couleur signature) ---------- */
+  .seg-vip{ background:var(--sg-vip-tint); color:var(--sg-vip); }
+  .seg-fidele{ background:var(--sg-fidele-tint); color:var(--sg-fidele); }
+  .seg-nouveau{ background:var(--sg-nouveau-tint); color:#B45309; }
+  .seg-inactif{ background:var(--sg-inactif-tint); color:var(--sg-inactif); }
+
+  /* ---------- Boutons ---------- */
+  .btn-primary{
+    display:inline-flex; align-items:center; gap:6px; background:var(--sg-indigo); color:#fff;
+    border-radius:12px; padding:10px 16px; font-weight:600; font-size:14px;
+    box-shadow: 0 4px 12px -4px rgba(91,95,239,0.5);
+    transition: background .15s ease, transform .1s ease;
+  }
+  .btn-primary:hover{ background:var(--sg-indigo-deep); transform: translateY(-1px); }
+  .btn-outline{
+    display:inline-flex; align-items:center; gap:6px; background:#fff; color:var(--sg-ink);
+    border:1px solid var(--sg-line); border-radius:12px; padding:9px 15px; font-weight:600; font-size:14px;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .btn-outline:hover{ border-color:var(--sg-indigo); background:var(--sg-indigo-tint); color:var(--sg-indigo-deep); }
+  .btn-ghost{
+    display:inline-flex; align-items:center; gap:6px; color:var(--sg-ink-soft);
+    border-radius:12px; padding:9px 14px; font-weight:600; font-size:14px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .btn-ghost:hover{ background:#F3F3F6; color:var(--sg-ink); }
+
+  /* ---------- Avatar initiales ---------- */
+  .sg-avatar{
+    width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center;
+    font-family:'Sora',sans-serif; font-weight:700; font-size:13px; flex-shrink:0;
+  }
+
+  /* ---------- Tableau ---------- */
+  .sg-table thead th{
+    font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--sg-ink-soft);
+    padding:14px 20px; text-align:left; background:#FBFBFD; border-bottom:1px solid var(--sg-line);
+  }
+  .sg-table tbody tr{ border-bottom:1px solid #F4F4F7; transition: background .12s ease; cursor:pointer; }
+  .sg-table tbody tr:hover{ background:#FAFAFD; }
+  .sg-table td{ padding:14px 20px; vertical-align:middle; }
+
+  /* ---------- Overlay générique (slide-over + modal) ---------- */
+  .sg-overlay{
+    position:fixed; inset:0; background:rgba(15,15,25,0.42); backdrop-filter: blur(2px);
+    z-index:60; opacity:0; pointer-events:none; transition:opacity .25s ease;
+  }
+  .sg-overlay.is-open{ opacity:1; pointer-events:auto; }
+
+  /* ---------- Slide-over (fiche client) ---------- */
+  .sg-slideover{
+    position:fixed; top:0; right:0; height:100%; width:100%; max-width:460px;
+    background:#fff; z-index:70; box-shadow: -16px 0 48px rgba(15,15,25,0.16);
+    transform: translateX(100%); transition: transform .32s cubic-bezier(.2,.8,.2,1);
+    display:flex; flex-direction:column;
+  }
+  .sg-slideover.is-open{ transform: translateX(0); }
+  .sg-slideover-head{ padding:22px 26px; border-bottom:1px solid var(--sg-line); display:flex; align-items:center; justify-content:space-between; }
+  .sg-slideover-body{ padding:26px; overflow-y:auto; flex:1; }
+  .sg-slideover-foot{ padding:18px 26px; border-top:1px solid var(--sg-line); display:flex; gap:10px; background:#FBFBFD; }
+
+  .sg-field label{ display:block; font-size:12px; font-weight:600; color:var(--sg-ink-soft); margin-bottom:6px; }
+  .sg-field input, .sg-field textarea{
+    width:100%; border:1.5px solid var(--sg-line); border-radius:11px; padding:11px 13px;
+    font-size:14px; font-family:'Inter',sans-serif; transition: border-color .15s ease, box-shadow .15s ease; outline:none;
+  }
+  .sg-field input:focus, .sg-field textarea:focus{ border-color:var(--sg-indigo); box-shadow:0 0 0 3px var(--sg-indigo-tint); }
+  .sg-field .err{ font-size:12px; color:var(--sg-inactif); margin-top:5px; }
+
+  /* ---------- Modal import (centré, onglets) ---------- */
+  .sg-modal{
+    position:fixed; top:50%; left:50%; width:100%; max-width:560px; max-height:88vh;
+    background:#fff; border-radius:22px; z-index:70; box-shadow: var(--sg-shadow-lift);
+    transform: translate(-50%,-46%) scale(.97); opacity:0; pointer-events:none;
+    transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .2s ease;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .sg-modal.is-open{ transform: translate(-50%,-50%) scale(1); opacity:1; pointer-events:auto; }
+  .sg-modal-head{ padding:22px 26px 0; }
+  .sg-tabs{ display:flex; gap:4px; padding:16px 26px 0; border-bottom:1px solid var(--sg-line); }
+  .sg-tab{
+    display:flex; align-items:center; gap:6px; padding:10px 16px; font-size:13px; font-weight:600;
+    color:var(--sg-ink-soft); border-bottom:2px solid transparent; margin-bottom:-1px; cursor:pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  .sg-tab.active{ color:var(--sg-indigo); border-color:var(--sg-indigo); }
+  .sg-tab-panel{ display:none; padding:24px 26px; overflow-y:auto; }
+  .sg-tab-panel.active{ display:block; }
+
+  /* ---------- Dropzone ---------- */
+  .sg-dropzone{
+    border:2px dashed var(--sg-line); border-radius:18px; padding:36px 20px; text-align:center;
+    cursor:pointer; transition: border-color .15s ease, background .15s ease; background:#FBFBFD;
+  }
+  .sg-dropzone.is-drag{ border-color:var(--sg-indigo); background:var(--sg-indigo-tint); }
+
+  /* ---------- Bouton micro (style "voice note") ---------- */
+  .sg-mic-wrap{ display:flex; flex-direction:column; align-items:center; gap:14px; padding:10px 0 6px; }
+  .sg-mic-btn{
+    width:72px; height:72px; border-radius:50%; background:var(--sg-indigo); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:26px; border:none; cursor:pointer;
+    box-shadow: 0 8px 20px -6px rgba(91,95,239,.55); transition: transform .15s ease, background .15s ease;
+    position:relative;
+  }
+  .sg-mic-btn:hover{ transform: scale(1.04); }
+  .sg-mic-btn.recording{ background:var(--sg-inactif); animation: sgPulse 1.6s infinite; }
+  @keyframes sgPulse{
+    0%{ box-shadow:0 0 0 0 rgba(239,68,68,.45); }
+    70%{ box-shadow:0 0 0 14px rgba(239,68,68,0); }
+    100%{ box-shadow:0 0 0 0 rgba(239,68,68,0); }
+  }
+  .sg-mic-bars{ display:flex; align-items:center; gap:3px; height:28px; }
+  .sg-mic-bars span{
+    width:3px; border-radius:2px; background:var(--sg-indigo); display:inline-block; height:6px;
+    transition: height .12s ease;
+  }
+  .sg-waveform{ display:none; }
+  .sg-waveform.active{ display:flex; }
+
+  @media (prefers-reduced-motion: reduce){
+    .sg-slideover, .sg-modal, .sg-overlay, .sg-stat, .btn-primary{ transition:none !important; }
+    .sg-mic-btn.recording{ animation:none !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ====================== Métriques ====================== -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-7">
+  <div class="sg-stat" style="--sg-accent:var(--sg-indigo)">
+    <p class="sg-stat-label">Total clients</p>
+    <p class="sg-stat-value">{{ nb_total }}</p>
+  </div>
+  <div class="sg-stat" style="--sg-accent:var(--sg-vip)">
+    <p class="sg-stat-label">VIP</p>
+    <p class="sg-stat-value">{{ nb_vip }}</p>
+  </div>
+  <div class="sg-stat" style="--sg-accent:var(--sg-nouveau)">
+    <p class="sg-stat-label">Nouveaux</p>
+    <p class="sg-stat-value">{{ nb_nouveaux }}</p>
+  </div>
+  <div class="sg-stat" style="--sg-accent:{% if nb_inactifs > 0 %}var(--sg-inactif){% else %}var(--sg-line){% endif %}">
+    <p class="sg-stat-label">Inactifs</p>
+    <p class="sg-stat-value" style="{% if nb_inactifs > 0 %}color:var(--sg-inactif){% endif %}">{{ nb_inactifs }}</p>
+  </div>
+</div>
+
+<!-- ====================== Barre d'actions ====================== -->
+<div class="sg-card">
+  <div class="flex items-center gap-4 px-5 py-4 border-b flex-wrap" style="border-color:var(--sg-line)">
+    <form method="get" class="flex items-center gap-3 flex-1 flex-wrap" id="searchForm">
+      <div class="flex items-center gap-2 bg-gray-50 rounded-xl px-4 py-2.5 flex-1 min-w-[200px]" style="background:#F4F4F7">
+        <i class="ti ti-search text-gray-400 text-sm"></i>
+        <input type="text" name="q" value="{{ recherche }}"
+               placeholder="Rechercher un client..."
+               class="bg-transparent text-sm outline-none w-full border-0 p-0" style="color:var(--sg-ink)">
+      </div>
+      <div class="flex gap-1.5 flex-wrap">
+        <a href="{% url 'clients:liste' %}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold {% if not segment_actif %}seg-vip{% else %}text-gray-400 hover:bg-gray-50{% endif %}"
+           style="{% if not segment_actif %}background:var(--sg-indigo-tint);color:var(--sg-indigo-deep){% endif %}">
+          Tous
+        </a>
+        <a href="?segment=vip{% if recherche %}&q={{ recherche }}{% endif %}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold {% if segment_actif == 'vip' %}seg-vip{% else %}text-gray-400 hover:bg-gray-50{% endif %}">
+          VIP
+        </a>
+        <a href="?segment=fidele{% if recherche %}&q={{ recherche }}{% endif %}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold {% if segment_actif == 'fidele' %}seg-fidele{% else %}text-gray-400 hover:bg-gray-50{% endif %}">
+          Fidèles
+        </a>
+        <a href="?segment=nouveau{% if recherche %}&q={{ recherche }}{% endif %}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold {% if segment_actif == 'nouveau' %}seg-nouveau{% else %}text-gray-400 hover:bg-gray-50{% endif %}">
+          Nouveaux
+        </a>
+        <a href="?segment=inactif{% if recherche %}&q={{ recherche }}{% endif %}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold {% if segment_actif == 'inactif' %}seg-inactif{% else %}text-gray-400 hover:bg-gray-50{% endif %}">
+          Inactifs
+        </a>
+      </div>
+    </form>
+    <div class="flex gap-2">
+      <button type="button" id="btnOpenImport" class="btn-outline">
+        <i class="ti ti-upload"></i> Importer
+      </button>
+      <button type="button" id="btnNewClient" class="btn-primary">
+        <i class="ti ti-plus"></i> Nouveau client
+      </button>
+    </div>
+  </div>
+
+  <!-- ====================== Tableau ====================== -->
+  {% if clients %}
+  <div class="overflow-x-auto">
+    <table class="w-full sg-table">
+      <thead>
+        <tr>
+          <th>Client</th>
+          <th>Téléphone</th>
+          <th>Segment</th>
+          <th>Total dépensé</th>
+          <th>Dernier achat</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for client in clients %}
+        <tr class="sg-row"
+            data-id="{{ client.pk }}"
+            data-prenom="{{ client.prenom|default:'' }}"
+            data-nom="{{ client.nom|default:'' }}"
+            data-telephone="{{ client.telephone|default:'' }}"
+            data-localisation="{{ client.localisation|default:'' }}"
+            data-notes="{{ client.notes|default:'' }}"
+            data-url="{% url 'clients:detail' client.pk %}">
+          <td>
+            <div class="flex items-center gap-3">
+              <div class="sg-avatar seg-{{ client.segment }}">{{ client.initiales }}</div>
+              <span class="text-sm font-semibold">{{ client.nom_complet }}</span>
+            </div>
+          </td>
+          <td class="text-sm" style="color:var(--sg-ink-soft)">{{ client.telephone }}</td>
+          <td>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold seg-{{ client.segment }}">
+              {{ client.get_segment_display }}
+            </span>
+          </td>
+          <td class="text-sm font-semibold sg-display">{{ client.total_depense|floatformat:0 }} FCFA</td>
+          <td class="text-sm" style="color:var(--sg-ink-soft)">
+            {% with j=client.jours_depuis_dernier_achat %}
+              {% if j is None %}Jamais
+              {% elif j == 0 %}Aujourd'hui
+              {% elif j == 1 %}Hier
+              {% else %}Il y a {{ j }} jours
+              {% endif %}
+            {% endwith %}
+          </td>
+          <td>
+            <button type="button" class="btn-edit-client text-sm font-semibold" style="color:var(--sg-indigo)">
+              Modifier
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="py-16 text-center">
+    <i class="ti ti-users text-5xl block mb-4" style="color:#E4E4EA"></i>
+    <p class="text-sm" style="color:var(--sg-ink-soft)">Aucun client trouvé.</p>
+    <button type="button" id="btnNewClientEmpty" class="mt-4 inline-block text-sm font-semibold" style="color:var(--sg-indigo)">
+      Ajouter le premier client →
+    </button>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ====================== Overlay partagé ====================== -->
+<div class="sg-overlay" id="sgOverlay"></div>
+
+<!-- ====================== Slide-over : Fiche client ====================== -->
+<aside class="sg-slideover" id="clientSlideover" aria-hidden="true">
+  <form method="post" id="clientForm" action="{% url 'clients:creer' %}">
+    {% csrf_token %}
+    <input type="hidden" name="client_id" id="clientIdField" value="">
+
+    <div class="sg-slideover-head">
+      <div>
+        <p class="text-xs font-semibold" style="color:var(--sg-ink-soft)" id="slideoverEyebrow">Nouveau client</p>
+        <h2 class="text-lg font-bold sg-display" id="slideoverTitle">Ajouter un client</h2>
+      </div>
+      <button type="button" class="btn-ghost" id="btnCloseSlideover" aria-label="Fermer">
+        <i class="ti ti-x text-lg"></i>
+      </button>
+    </div>
+
+    <div class="sg-slideover-body">
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div class="sg-field">
+          <label>Prénom</label>
+          <input type="text" name="prenom" id="f_prenom" placeholder="Prénom">
+        </div>
+        <div class="sg-field">
+          <label>Nom *</label>
+          <input type="text" name="nom" id="f_nom" placeholder="Nom de famille" required>
+        </div>
+      </div>
+      <div class="sg-field mb-4">
+        <label>Téléphone *</label>
+        <input type="text" name="telephone" id="f_telephone" placeholder="+221 77 000 00 00" required>
+        <p class="err hidden" id="err_telephone"></p>
+      </div>
+      <div class="sg-field mb-4">
+        <label>Localisation</label>
+        <input type="text" name="localisation" id="f_localisation" placeholder="Ex: Médina, Dakar">
+      </div>
+      <div class="sg-field">
+        <label>Notes</label>
+        <textarea name="notes" id="f_notes" rows="4" placeholder="Notes sur le client..."></textarea>
+      </div>
+    </div>
+
+    <div class="sg-slideover-foot">
+      <button type="submit" class="btn-primary flex-1 justify-center" id="slideoverSubmit">
+        Créer le client
+      </button>
+      <button type="button" class="btn-ghost" id="btnCancelSlideover">Annuler</button>
+    </div>
+  </form>
+</aside>
+
+<!-- ====================== Modal : Import (onglets) ====================== -->
+<div class="sg-modal" id="importModal" role="dialog" aria-hidden="true">
+  <div class="sg-modal-head flex items-start justify-between">
+    <div>
+      <p class="text-xs font-semibold" style="color:var(--sg-ink-soft)">Clients</p>
+      <h2 class="text-lg font-bold sg-display">Importer des clients</h2>
+    </div>
+    <button type="button" class="btn-ghost" id="btnCloseImport" aria-label="Fermer">
+      <i class="ti ti-x text-lg"></i>
+    </button>
+  </div>
+
+  <div class="sg-tabs">
+    <div class="sg-tab active" data-tab="fichier"><i class="ti ti-file-upload"></i> Fichier</div>
+    <div class="sg-tab" data-tab="texte"><i class="ti ti-clipboard-text"></i> Texte</div>
+    <div class="sg-tab" data-tab="vocal"><i class="ti ti-microphone"></i> Vocal</div>
+  </div>
+
+  <!-- Panneau : Fichier -->
+  <div class="sg-tab-panel active" data-panel="fichier">
+    {% if messages %}
+      {% for message in messages %}
+      <div class="mb-4 p-3 rounded-xl text-sm {% if message.tags == 'success' %}bg-green-50 text-green-800{% else %}bg-red-50 text-red-800{% endif %}">
+        {{ message }}
+      </div>
+      {% endfor %}
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" action="{% url 'clients:import' %}" id="fileUploadForm">
+      {% csrf_token %}
+      <div id="dropZone" class="sg-dropzone">
+        <i class="ti ti-cloud-upload text-4xl mb-3 block" style="color:#C7C7D1"></i>
+        <p class="text-sm font-semibold">Glissez-déposez votre fichier ici</p>
+        <p class="text-xs mt-1" style="color:var(--sg-ink-soft)">ou cliquez pour parcourir</p>
+        <p class="text-xs mt-3" style="color:#B6B6C0">
+          Formats supportés : <span class="font-semibold" style="color:var(--sg-ink-soft)">CSV, Excel (.xlsx)</span>
+        </p>
+        <input type="file" name="fichier" id="fileInput" class="hidden" accept=".csv,.xlsx,.xls">
+        <div id="fileInfo" class="mt-3 hidden">
+          <span class="text-sm font-semibold" style="color:var(--sg-indigo)" id="fileName"></span>
+          <button type="button" id="removeFile" class="text-xs ml-2" style="color:var(--sg-inactif)">✕</button>
+        </div>
+      </div>
+      <button type="submit" id="uploadBtn"
+              class="btn-primary mt-4 w-full justify-center disabled:opacity-40 disabled:cursor-not-allowed"
+              disabled>
+        <i class="ti ti-upload"></i> Importer le fichier
+      </button>
+      <a href="#" class="block text-center text-xs font-semibold mt-3" style="color:var(--sg-indigo)">
+        Télécharger un modèle CSV
+      </a>
+    </form>
+  </div>
+
+  <!-- Panneau : Texte -->
+  <div class="sg-tab-panel" data-panel="texte">
+    <form method="post" action="{% url 'clients:import' %}" id="textImportForm">
+      {% csrf_token %}
+      <div class="sg-field">
+        <textarea name="donnees_texte" id="textArea" rows="6"
+                  placeholder="Collez vos données ici (1 client par ligne)&#10;Exemple:&#10;Jean Dupont, 771234567, Dakar&#10;Marie Diop, 778765432, Thiès"
+                  class="font-mono text-sm"></textarea>
+      </div>
+      <p class="text-xs mt-2" style="color:var(--sg-ink-soft)">
+        <i class="ti ti-info-circle"></i> Format : <strong>Nom Prénom, Téléphone, Localisation</strong> — séparateur virgule ou point-virgule
+      </p>
+      <div class="flex gap-3 mt-4">
+        <button type="submit" class="btn-primary text-sm flex-1 justify-center">
+          <i class="ti ti-file-import"></i> Importer les données
+        </button>
+        <button type="button" id="clearText" class="btn-ghost text-sm">Effacer</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Panneau : Vocal -->
+  <div class="sg-tab-panel" data-panel="vocal">
+    <form method="post" action="{% url 'clients:import' %}" id="voiceImportForm">
+      {% csrf_token %}
+      <input type="hidden" name="transcription" id="voiceTranscriptionField">
+
+      <div class="sg-mic-wrap">
+        <button type="button" id="voiceBtn" class="sg-mic-btn" aria-label="Démarrer l'enregistrement">
+          <i class="ti ti-microphone"></i>
+        </button>
+        <div class="sg-waveform sg-mic-bars" id="voiceBars">
+          {% for i in "12345678910111213141516171819" %}<span></span>{% endfor %}
+        </div>
+        <p class="text-xs font-semibold" id="voiceStatus" style="color:var(--sg-ink-soft)">
+          Touchez pour dicter — fonctionne sur tous les navigateurs
+        </p>
+        <p class="text-xs hidden" id="voiceTimer" style="color:var(--sg-ink-soft)">0:00</p>
+      </div>
+
+      <div id="voiceResult" class="mt-2 hidden">
+        <div class="rounded-xl p-4" style="background:#F4F4F7">
+          <div class="flex justify-between items-start mb-2">
+            <p class="text-xs font-semibold" style="color:var(--sg-ink-soft)">Transcription</p>
+            <button type="button" id="reRecordBtn" class="text-xs font-semibold" style="color:var(--sg-indigo)">
+              <i class="ti ti-refresh"></i> Recommencer
+            </button>
+          </div>
+          <p id="transcribedText" class="text-sm" contenteditable="true" style="min-height:40px; outline:none;"></p>
+        </div>
+        <button type="submit" class="btn-primary text-sm w-full justify-center mt-3">
+          <i class="ti ti-check"></i> Traiter la transcription
+        </button>
+      </div>
+
+      <div id="voiceError" class="mt-3 hidden">
+        <div class="rounded-xl p-4" style="background:var(--sg-inactif-tint)">
+          <p class="text-sm font-semibold" style="color:var(--sg-inactif)">Problème d'enregistrement</p>
+          <p id="voiceErrorMessage" class="text-xs mt-1" style="color:#B91C1C"></p>
+          <div class="flex gap-2 mt-3">
+            <button type="button" id="voiceRetryBtn" class="btn-outline text-xs">
+              <i class="ti ti-refresh"></i> Réessayer
+            </button>
+            <button type="button" id="voiceFallbackBtn" class="btn-ghost text-xs">
+              <i class="ti ti-keyboard"></i> Saisir manuellement
+            </button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  /* ============================================================
+     UTILITAIRES OVERLAY / SLIDE-OVER / MODAL
+  ============================================================ */
+  const overlay = document.getElementById('sgOverlay');
+  const slideover = document.getElementById('clientSlideover');
+  const modal = document.getElementById('importModal');
+
+  function openPanel(panel) {
+    overlay.classList.add('is-open');
+    panel.classList.add('is-open');
+    panel.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeAllPanels() {
+    overlay.classList.remove('is-open');
+    slideover.classList.remove('is-open');
+    modal.classList.remove('is-open');
+    slideover.setAttribute('aria-hidden', 'true');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+  overlay.addEventListener('click', closeAllPanels);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllPanels(); });
+
+  /* ============================================================
+     SLIDE-OVER : CRÉER / MODIFIER UN CLIENT
+  ============================================================ */
+  const clientForm = document.getElementById('clientForm');
+  const slideoverTitle = document.getElementById('slideoverTitle');
+  const slideoverEyebrow = document.getElementById('slideoverEyebrow');
+  const slideoverSubmit = document.getElementById('slideoverSubmit');
+  const clientIdField = document.getElementById('clientIdField');
+
+  const fields = {
+    prenom: document.getElementById('f_prenom'),
+    nom: document.getElementById('f_nom'),
+    telephone: document.getElementById('f_telephone'),
+    localisation: document.getElementById('f_localisation'),
+    notes: document.getElementById('f_notes'),
+  };
+
+  function resetClientForm() {
+    Object.values(fields).forEach(f => f.value = '');
+    clientIdField.value = '';
+    document.getElementById('err_telephone').classList.add('hidden');
+  }
+
+  function openCreatePanel() {
+    resetClientForm();
+    slideoverEyebrow.textContent = 'Nouveau client';
+    slideoverTitle.textContent = 'Ajouter un client';
+    slideoverSubmit.textContent = 'Créer le client';
+    // Adapte cette URL à ta vue de création réelle si elle diffère
+    clientForm.action = "{% url 'clients:creer' %}";
+    openPanel(slideover);
+    fields.nom.focus();
+  }
+
+  function openEditPanel(row) {
+    fields.prenom.value = row.dataset.prenom;
+    fields.nom.value = row.dataset.nom;
+    fields.telephone.value = row.dataset.telephone;
+    fields.localisation.value = row.dataset.localisation;
+    fields.notes.value = row.dataset.notes;
+    clientIdField.value = row.dataset.id;
+    slideoverEyebrow.textContent = 'Client #' + row.dataset.id;
+    slideoverTitle.textContent = row.dataset.nom ? (row.dataset.prenom + ' ' + row.dataset.nom) : 'Modifier le client';
+    slideoverSubmit.textContent = 'Enregistrer';
+    // Adapte cette URL à ta vue de modification réelle (ex: clients:modifier avec pk)
+    clientForm.action = row.dataset.url;
+    openPanel(slideover);
+    fields.nom.focus();
+  }
+
+  document.getElementById('btnNewClient')?.addEventListener('click', openCreatePanel);
+  document.getElementById('btnNewClientEmpty')?.addEventListener('click', openCreatePanel);
+  document.getElementById('btnCloseSlideover').addEventListener('click', closeAllPanels);
+  document.getElementById('btnCancelSlideover').addEventListener('click', closeAllPanels);
+
+  document.querySelectorAll('.btn-edit-client').forEach(btn => {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openEditPanel(this.closest('.sg-row'));
+    });
+  });
+  // Cliquer sur la ligne ouvre aussi l'édition
+  document.querySelectorAll('.sg-row').forEach(row => {
+    row.addEventListener('click', () => openEditPanel(row));
+  });
+
+  /* ============================================================
+     MODAL IMPORT : ONGLETS
+  ============================================================ */
+  const importModal = modal;
+  const tabs = importModal.querySelectorAll('.sg-tab');
+  const panels = importModal.querySelectorAll('.sg-tab-panel');
+
+  function activateTab(name) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    panels.forEach(p => p.classList.toggle('active', p.dataset.panel === name));
+  }
+  tabs.forEach(tab => tab.addEventListener('click', () => activateTab(tab.dataset.tab)));
+
+  document.getElementById('btnOpenImport').addEventListener('click', () => {
+    activateTab('fichier');
+    openPanel(importModal);
+  });
+  document.getElementById('btnCloseImport').addEventListener('click', closeAllPanels);
+
+  /* ============================================================
+     IMPORT FICHIER (drag & drop)
+  ============================================================ */
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const fileInfo = document.getElementById('fileInfo');
+  const fileName = document.getElementById('fileName');
+  const removeFile = document.getElementById('removeFile');
+  const uploadBtn = document.getElementById('uploadBtn');
+
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('is-drag'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('is-drag'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('is-drag');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', function () {
+    if (this.files.length) handleFile(this.files[0]);
+  });
+
+  function handleFile(file) {
+    const validExtensions = ['.csv', '.xlsx', '.xls'];
+    const ext = '.' + file.name.split('.').pop().toLowerCase();
+    if (!validExtensions.includes(ext)) {
+      fileName.textContent = 'Format non supporté (CSV ou Excel uniquement)';
+      fileInfo.classList.remove('hidden');
+      uploadBtn.disabled = true;
+      return;
+    }
+    fileName.textContent = file.name + ' · ' + (file.size / 1024).toFixed(1) + ' Ko';
+    fileInfo.classList.remove('hidden');
+    uploadBtn.disabled = false;
+  }
+  removeFile.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fileInput.value = '';
+    fileInfo.classList.add('hidden');
+    uploadBtn.disabled = true;
+  });
+
+  /* ============================================================
+     IMPORT TEXTE
+  ============================================================ */
+  document.getElementById('clearText').addEventListener('click', () => {
+    document.getElementById('textArea').value = '';
+  });
+
+  /* ============================================================
+     IMPORT VOCAL — MediaRecorder (compatible tous navigateurs)
+     -> Le blob audio est envoyé au serveur pour transcription.
+     -> Adapte l'URL '/clients/transcrire-audio/' à ton endpoint Django réel.
+  ============================================================ */
+  const voiceBtn = document.getElementById('voiceBtn');
+  const voiceStatus = document.getElementById('voiceStatus');
+  const voiceTimer = document.getElementById('voiceTimer');
+  const voiceBars = document.getElementById('voiceBars');
+  const voiceResult = document.getElementById('voiceResult');
+  const voiceError = document.getElementById('voiceError');
+  const voiceErrorMessage = document.getElementById('voiceErrorMessage');
+  const transcribedText = document.getElementById('transcribedText');
+  const voiceTranscriptionField = document.getElementById('voiceTranscriptionField');
+  const voiceRetryBtn = document.getElementById('voiceRetryBtn');
+  const voiceFallbackBtn = document.getElementById('voiceFallbackBtn');
+  const reRecordBtn = document.getElementById('reRecordBtn');
+
+   const TRANSCRIBE_ENDPOINT = "{% url 'clients:liste' %}"; 
+
+  let mediaRecorder = null;
+  let audioChunks = [];
+  let stream = null;
+  let isRecording = false;
+  let timerInterval = null;
+  let elapsed = 0;
+  let analyser = null, audioCtx = null, animationFrame = null;
+
+  function showVoiceError(message) {
+    voiceError.classList.remove('hidden');
+    voiceResult.classList.add('hidden');
+    voiceErrorMessage.textContent = message;
+    voiceStatus.textContent = 'Erreur';
+    resetMicVisual();
+  }
+  function hideVoiceError() { voiceError.classList.add('hidden'); }
+
+  function resetMicVisual() {
+    isRecording = false;
+    voiceBtn.classList.remove('recording');
+    voiceBtn.innerHTML = '<i class="ti ti-microphone"></i>';
+    voiceBars.classList.remove('active');
+    voiceTimer.classList.add('hidden');
+    clearInterval(timerInterval);
+    timerInterval = null;
+    elapsed = 0;
+    if (animationFrame) cancelAnimationFrame(animationFrame);
+    if (audioCtx) { audioCtx.close().catch(()=>{}); audioCtx = null; }
+  }
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60), sec = s % 60;
+    return m + ':' + String(sec).padStart(2, '0');
+  }
+
+  function checkMicSupport() {
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      showVoiceError("L'enregistrement audio n'est pas supporté par ce navigateur. Mettez à jour votre navigateur ou utilisez la saisie texte.");
+      voiceBtn.disabled = true;
+      return false;
+    }
+    return true;
+  }
+
+  function animateBars() {
+    if (!analyser) return;
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(data);
+    const bars = voiceBars.querySelectorAll('span');
+    const step = Math.floor(data.length / bars.length);
+    bars.forEach((bar, i) => {
+      const v = data[i * step] || 0;
+      bar.style.height = Math.max(6, (v / 255) * 28) + 'px';
+    });
+    animationFrame = requestAnimationFrame(animateBars);
+  }
+
+  async function startRecording() {
+    if (!checkMicSupport()) return;
+    hideVoiceError();
+    voiceResult.classList.add('hidden');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (err) {
+      let msg = "Impossible d'accéder au microphone.";
+      if (err.name === 'NotAllowedError') msg = "Accès au microphone refusé. Autorisez-le dans les paramètres de votre navigateur.";
+      else if (err.name === 'NotFoundError') msg = "Aucun microphone détecté sur cet appareil.";
+      showVoiceError(msg);
+      return;
+    }
+
+    // Visualisation du niveau audio (waveform simple)
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      source.connect(analyser);
+      voiceBars.classList.add('active');
+      animateBars();
+    } catch (e) { /* visualisation facultative */ }
+
+    const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm'
+                    : MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4'
+                    : '';
+    mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+    mediaRecorder.onstop = handleRecordingStop;
+
+    mediaRecorder.start();
+    isRecording = true;
+    voiceBtn.classList.add('recording');
+    voiceBtn.innerHTML = '<i class="ti ti-player-stop-filled"></i>';
+    voiceStatus.textContent = 'Enregistrement en cours… touchez pour arrêter';
+    voiceTimer.classList.remove('hidden');
+    elapsed = 0;
+    voiceTimer.textContent = formatTime(0);
+    timerInterval = setInterval(() => {
+      elapsed++;
+      voiceTimer.textContent = formatTime(elapsed);
+    }, 1000);
+  }
+
+  function stopRecording() {
+    if (mediaRecorder && isRecording) {
+      mediaRecorder.stop();
+    }
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+    resetMicVisual();
+  }
+
+  async function handleRecordingStop() {
+    if (audioChunks.length === 0) {
+      showVoiceError('Aucun son détecté. Réessayez en parlant plus près du microphone.');
+      return;
+    }
+    voiceStatus.textContent = 'Transcription en cours…';
+    const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+
+    const formData = new FormData();
+    formData.append('audio', audioBlob, 'note_vocale.webm');
+
+    try {
+      const response = await fetch(TRANSCRIBE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value },
+        body: formData,
+      });
+      if (!response.ok) throw new Error('Erreur serveur (' + response.status + ')');
+      const data = await response.json();
+      if (!data.transcription) throw new Error('Réponse de transcription vide');
+
+      transcribedText.textContent = data.transcription;
+      voiceTranscriptionField.value = data.transcription;
+      voiceResult.classList.remove('hidden');
+      voiceStatus.textContent = 'Transcription prête — modifiable ci-dessous';
+    } catch (err) {
+      console.error(err);
+      showVoiceError("La transcription a échoué. Vérifiez votre connexion et réessayez, ou saisissez le texte manuellement.");
+    }
+  }
+
+  voiceBtn.addEventListener('click', () => {
+    if (isRecording) stopRecording();
+    else startRecording();
+  });
+  voiceRetryBtn.addEventListener('click', () => { hideVoiceError(); startRecording(); });
+  reRecordBtn.addEventListener('click', () => {
+    voiceResult.classList.add('hidden');
+    voiceTranscriptionField.value = '';
+    startRecording();
+  });
+  voiceFallbackBtn.addEventListener('click', () => {
+    hideVoiceError();
+    activateTab('texte');
+    document.getElementById('textArea').focus();
+  });
+
+  // Garde le champ caché synchronisé si l'utilisateur édite la transcription à la main
+  transcribedText.addEventListener('input', () => {
+    voiceTranscriptionField.value = transcribedText.textContent;
+  });
+
+  checkMicSupport();
+});
+</script>
+{% endblock %}

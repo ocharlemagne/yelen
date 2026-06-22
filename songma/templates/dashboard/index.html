@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}Tableau de bord — Songma{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+{% block page_subtitle %}{{ today|date:"l d F Y" }} · Bienvenue, {{ request.user.first_name }}{% endblock %}
+
+{% block content %}
+
+<!-- Boutons topbar actions -->
+{% block page_actions %}
+<div style="display:flex;gap:8px;">
+  <a href="{% url 'clients:liste' %}" style="background:#EEF2FF;border-radius:9px;padding:8px 14px;display:flex;align-items:center;gap:7px;text-decoration:none;">
+    <i class="ti ti-sparkles" style="font-size:15px;color:#6366F1;" aria-hidden="true"></i>
+    <span style="font-size:13px;font-weight:600;color:#4F46E5;">Conseil IA</span>
+  </a>
+</div>
+{% endblock %}
+
+<!-- STATS -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Clients</p>
+      <div style="width:36px;height:36px;border-radius:9px;background:#EEF2FF;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-users" style="font-size:16px;color:#6366F1;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:26px;font-weight:700;color:#0F172A;letter-spacing:-.5px;">{{ nb_clients }}</p>
+    <p style="font-size:11px;color:#10B981;font-weight:600;margin-top:4px;">↑ actifs ce mois</p>
+  </div>
+
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Ventes</p>
+      <div style="width:36px;height:36px;border-radius:9px;background:#F0FDF4;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-receipt" style="font-size:16px;color:#10B981;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:26px;font-weight:700;color:#0F172A;letter-spacing:-.5px;">{{ total_ventes|floatformat:0 }} <span style="font-size:13px;font-weight:500;">FCFA</span></p>
+    <p style="font-size:11px;color:#10B981;font-weight:600;margin-top:4px;">↑ aujourd'hui</p>
+  </div>
+
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">VIP</p>
+      <div style="width:36px;height:36px;border-radius:9px;background:#FFF7ED;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-star" style="font-size:16px;color:#F59E0B;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:26px;font-weight:700;color:#0F172A;letter-spacing:-.5px;">{{ nb_vip }}</p>
+    <p style="font-size:11px;color:#94A3B8;font-weight:500;margin-top:4px;">= stable</p>
+  </div>
+
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Inactifs</p>
+      <div style="width:36px;height:36px;border-radius:9px;background:#FFF1F2;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-user-off" style="font-size:16px;color:#F43F5E;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:26px;font-weight:700;{% if nb_inactifs > 0 %}color:#F43F5E;{% else %}color:#0F172A;{% endif %}letter-spacing:-.5px;">{{ nb_inactifs }}</p>
+    <p style="font-size:11px;{% if nb_inactifs > 0 %}color:#F43F5E;{% else %}color:#94A3B8;{% endif %}font-weight:600;margin-top:4px;">
+      {% if nb_inactifs > 0 %}⚠ À relancer{% else %}Aucun inactif{% endif %}
+    </p>
+  </div>
+</div>
+
+<!-- LIGNE 2 : Alertes IA + Graphique ventes -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+
+  <!-- Alertes IA -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;overflow:hidden;">
+    <div style="padding:14px 18px;border-bottom:1px solid #F8FAFC;display:flex;align-items:center;justify-content:space-between;">
+      <p style="font-size:13px;font-weight:600;color:#0F172A;">
+        <i class="ti ti-sparkles" style="font-size:14px;color:#6366F1;margin-right:6px;vertical-align:-2px;" aria-hidden="true"></i>Alertes IA
+      </p>
+      {% if nb_inactifs > 0 %}
+        <span style="font-size:11px;color:#6366F1;font-weight:600;background:#EEF2FF;padding:3px 9px;border-radius:6px;">{{ nb_inactifs }} à traiter</span>
+      {% endif %}
+    </div>
+
+    {% if nb_inactifs > 0 %}
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #F8FAFC;">
+      <div style="width:36px;height:36px;border-radius:9px;background:#FEE2E2;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="ti ti-user-off" style="font-size:15px;color:#EF4444;" aria-hidden="true"></i>
+      </div>
+      <div style="flex:1;">
+        <p style="font-size:13px;font-weight:500;color:#0F172A;">{{ nb_inactifs }} clients inactifs depuis 30j</p>
+        <p style="font-size:11px;color:#94A3B8;margin-top:1px;">Relance recommandée</p>
+      </div>
+      <span style="font-size:11px;background:#FEE2E2;color:#991B1B;padding:3px 8px;border-radius:5px;font-weight:600;">Urgent</span>
+    </div>
+    {% endif %}
+
+    {% for tx in dernieres_transactions %}
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #F8FAFC;">
+      <div style="width:36px;height:36px;border-radius:9px;background:#DCFCE7;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="ti ti-cash" style="font-size:15px;color:#16A34A;" aria-hidden="true"></i>
+      </div>
+      <div style="flex:1;">
+        <p style="font-size:13px;font-weight:500;color:#0F172A;">{{ tx.client.nom_complet }} — {{ tx.montant|floatformat:0 }} FCFA</p>
+        <p style="font-size:11px;color:#94A3B8;margin-top:1px;">{{ tx.get_moyen_paiement_display }} · {{ tx.date|timesince }} ago</p>
+      </div>
+      <span style="font-size:11px;background:#DCFCE7;color:#166534;padding:3px 8px;border-radius:5px;font-weight:600;">Payé</span>
+    </div>
+    {% endfor %}
+
+    {% if nb_inactifs > 0 %}
+    <div style="padding:12px 18px;">
+      <a href="{% url 'clients:liste' %}?segment=inactif" style="background:#6366F1;border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;">
+        <i class="ti ti-send" style="font-size:14px;color:#fff;" aria-hidden="true"></i>
+        <span style="font-size:12px;font-weight:600;color:#fff;">Voir les clients inactifs</span>
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Segments -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;overflow:hidden;">
+    <div style="padding:14px 18px;border-bottom:1px solid #F8FAFC;">
+      <p style="font-size:13px;font-weight:600;color:#0F172A;">
+        <i class="ti ti-chart-pie" style="font-size:14px;color:#6366F1;margin-right:6px;vertical-align:-2px;" aria-hidden="true"></i>Répartition segments
+      </p>
+    </div>
+    <div style="padding:16px 18px;">
+      {% if nb_clients > 0 %}
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+          <span style="font-size:12px;font-weight:500;color:#0F172A;">VIP</span>
+          <span style="font-size:12px;font-weight:600;color:#166534;">{{ nb_vip }}</span>
+        </div>
+        <div style="background:#F1F5F9;border-radius:99px;height:7px;overflow:hidden;">
+          <div style="background:#10B981;width:{% widthratio nb_vip nb_clients 100 %}%;height:100%;border-radius:99px;"></div>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+          <span style="font-size:12px;font-weight:500;color:#0F172A;">Fidèles</span>
+          <span style="font-size:12px;font-weight:600;color:#5B21B6;">{{ nb_fideles }}</span>
+        </div>
+        <div style="background:#F1F5F9;border-radius:99px;height:7px;overflow:hidden;">
+          <div style="background:#6366F1;width:{% widthratio nb_fideles nb_clients 100 %}%;height:100%;border-radius:99px;"></div>
+        </div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+          <span style="font-size:12px;font-weight:500;color:#0F172A;">Nouveaux</span>
+          <span style="font-size:12px;font-weight:600;color:#92400E;">{{ nb_nouveaux }}</span>
+        </div>
+        <div style="background:#F1F5F9;border-radius:99px;height:7px;overflow:hidden;">
+          <div style="background:#F59E0B;width:{% widthratio nb_nouveaux nb_clients 100 %}%;height:100%;border-radius:99px;"></div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+          <span style="font-size:12px;font-weight:500;color:#0F172A;">Inactifs</span>
+          <span style="font-size:12px;font-weight:600;color:#991B1B;">{{ nb_inactifs }}</span>
+        </div>
+        <div style="background:#F1F5F9;border-radius:99px;height:7px;overflow:hidden;">
+          <div style="background:#F43F5E;width:{% widthratio nb_inactifs nb_clients 100 %}%;height:100%;border-radius:99px;"></div>
+        </div>
+      </div>
+      {% endif %}
+      <div style="background:#F8FAFC;border-radius:9px;padding:11px 14px;display:flex;align-items:center;gap:9px;">
+        <i class="ti ti-users" style="font-size:18px;color:#6366F1;" aria-hidden="true"></i>
+        <div>
+          <p style="font-size:13px;font-weight:700;color:#0F172A;">{{ nb_clients }} clients au total</p>
+          <p style="font-size:11px;color:#94A3B8;">mis à jour en temps réel</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LIGNE 3 : Derniers clients -->
+<div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;overflow:hidden;">
+  <div style="padding:14px 18px;border-bottom:1px solid #F8FAFC;display:flex;align-items:center;justify-content:space-between;">
+    <p style="font-size:13px;font-weight:600;color:#0F172A;">
+      <i class="ti ti-users" style="font-size:14px;color:#6366F1;margin-right:6px;vertical-align:-2px;" aria-hidden="true"></i>Derniers clients ajoutés
+    </p>
+    <a href="{% url 'clients:liste' %}" style="font-size:12px;color:#6366F1;font-weight:600;text-decoration:none;">Voir tous →</a>
+  </div>
+  {% if derniers_clients %}
+    {% for client in derniers_clients %}
+    <div style="display:flex;align-items:center;gap:10px;padding:11px 18px;border-bottom:1px solid #F8FAFC;">
+      <div style="width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;" class="seg-{{ client.segment }}">
+        {{ client.initiales }}
+      </div>
+      <div style="flex:1;">
+        <p style="font-size:13px;font-weight:600;color:#0F172A;">{{ client.nom_complet }}</p>
+        <p style="font-size:11px;color:#94A3B8;">{{ client.telephone }} · {{ client.date_creation|timesince }}</p>
+      </div>
+      <span style="font-size:11px;padding:3px 9px;border-radius:6px;font-weight:600;" class="seg-{{ client.segment }}">
+        {{ client.get_segment_display }}
+      </span>
+      <a href="{% url 'clients:detail' client.pk %}" style="font-size:12px;color:#6366F1;font-weight:600;text-decoration:none;margin-left:4px;">Voir →</a>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="padding:40px;text-align:center;">
+      <i class="ti ti-users" style="font-size:36px;color:#E2E8F0;display:block;margin-bottom:10px;" aria-hidden="true"></i>
+      <p style="font-size:13px;color:#94A3B8;">Aucun client pour l'instant.</p>
+      <a href="{% url 'clients:creer' %}" style="font-size:13px;color:#6366F1;font-weight:600;text-decoration:none;margin-top:6px;display:inline-block;">Ajouter le premier →</a>
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}

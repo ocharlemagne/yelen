@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Nouveau paiement — Songma{% endblock %}
+{% block page_title %}Nouveau paiement{% endblock %}
+{% block page_subtitle %}Pour {{ client.nom_complet }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md">
+  <div class="card p-7">
+    <div class="flex items-center gap-4 mb-6 pb-5 border-b border-gray-100">
+      <div class="w-12 h-12 rounded-full flex items-center justify-center text-sm font-semibold seg-{{ client.segment }}">
+        {{ client.initiales }}
+      </div>
+      <div>
+        <p class="text-base font-semibold text-gray-900">{{ client.nom_complet }}</p>
+        <p class="text-xs text-gray-400">{{ client.nb_achats }} achat{{ client.nb_achats|pluralize }} · {{ client.total_depense|floatformat:0 }} FCFA au total</p>
+      </div>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      <div class="space-y-5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Montant (FCFA) *</label>
+          <input type="number" name="montant" placeholder="Ex: 15000" min="0" class="w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Produit / service</label>
+          <input type="text" name="produit" placeholder="Ex: Pagne wax 6 yards" class="w-full">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Moyen de paiement</label>
+          <select name="moyen_paiement" class="w-full">
+            <option value="especes">Espèces</option>
+            <option value="wave">Wave</option>
+            <option value="orange_money">Orange Money</option>
+            <option value="mtn">MTN Mobile Money</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Notes</label>
+          <textarea name="notes" rows="2" placeholder="Notes..." class="w-full resize-none"></textarea>
+        </div>
+      </div>
+      <div class="flex gap-3 mt-7">
+        <button type="submit" class="btn-primary flex-1 justify-center">
+          Enregistrer le paiement
+        </button>
+        <a href="{% url 'clients:detail' client.pk %}" class="btn-ghost">
+          Annuler
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Songma{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Poppins', sans-serif; }
+    
+    /* --- Segments --- */
+    .seg-vip     { background:#FEF3C7; color:#92400E; }
+    .seg-fidele  { background:#DBEAFE; color:#1E40AF; }
+    .seg-nouveau { background:#D1FAE5; color:#065F46; }
+    .seg-inactif { background:#FEE2E2; color:#991B1B; }
+
+    /* --- Navigation --- */
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 18px;
+      margin: 2px 10px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #94A3B8;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    .nav-link:hover {
+      background: #F1F5F9;
+      color: #1E293B;
+    }
+    .nav-link.active {
+      background: #4F46E5;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .nav-link.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    /* --- Cartes --- */
+    .stat-card {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid #F1F5F9;
+      padding: 20px 24px;
+      transition: all 0.2s ease;
+    }
+    .stat-card:hover {
+      border-color: #E2E8F0;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      border: 1px solid #F1F5F9;
+      overflow: hidden;
+    }
+
+    /* --- Boutons --- */
+    .btn-primary {
+      background: #4F46E5;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover {
+      background: #4338CA;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+    }
+
+    .btn-ghost {
+      background: #fff;
+      color: #1E293B;
+      padding: 10px 20px;
+      border-radius: 12px;
+      font-size: 14px;
+      border: 1px solid #E2E8F0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .btn-ghost:hover {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: #4F46E5;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1.5px solid #4F46E5;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-outline:hover {
+      background: #EEF2FF;
+    }
+
+    /* --- Formulaires --- */
+    input, select, textarea {
+      width: 100%;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: #0F172A;
+      outline: none;
+      transition: all 0.2s ease;
+      font-family: 'Poppins', sans-serif;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #4F46E5;
+      box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.08);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* --- Toast --- */
+    .toast-success { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+    .toast-error   { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+
+    /* --- Upload zone --- */
+    .upload-zone {
+      border: 2px dashed #E2E8F0;
+      border-radius: 16px;
+      padding: 32px;
+      text-align: center;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .upload-zone:hover {
+      border-color: #4F46E5;
+      background: #F8FAFC;
+    }
+    .upload-zone.dragover {
+      border-color: #4F46E5;
+      background: #EEF2FF;
+    }
+
+    /* --- Scrollbar --- */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body style="background:#F8FAFC; min-height:100vh; display:flex;">
+
+<!-- Sidebar -->
+<aside style="width:260px; background:#FFFFFF; min-height:100vh; position:fixed; top:0; left:0; display:flex; flex-direction:column; z-index:20; border-right:1px solid #F1F5F9;">
+  <!-- Logo -->
+  <div style="padding:24px 24px 20px;">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div style="width:40px; height:40px; background:linear-gradient(135deg, #4F46E5, #7C3AED); border-radius:12px; display:flex; align-items:center; justify-content:center;">
+        <i class="ti ti-bolt" style="color:#fff; font-size:20px;"></i>
+      </div>
+      <div>
+        <p style="color:#0F172A; font-weight:700; font-size:18px; margin:0; letter-spacing:-0.5px;">Songma</p>
+        <p style="color:#94A3B8; font-size:12px; margin:0; font-weight:500;">Copilote PME</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav style="flex:1; padding:8px 0;">
+    <p style="color:#94A3B8; font-size:11px; font-weight:600; letter-spacing:0.05em; padding:8px 24px 8px; text-transform:uppercase;">Menu</p>
+    <a href="{% url 'dashboard:index' %}" class="nav-link {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}">
+      <i class="ti ti-layout-dashboard" style="font-size:18px;"></i> Tableau de bord
+    </a>
+    <a href="{% url 'clients:liste' %}" class="nav-link {% if request.resolver_match.app_name == 'clients' %}active{% endif %}">
+      <i class="ti ti-users" style="font-size:18px;"></i> Clients
+    </a>
+    <a href="#" class="nav-link disabled">
+      <i class="ti ti-receipt" style="font-size:18px;"></i> Ventes
+    </a>
+    <a href="#" class="nav-link disabled">
+      <i class="ti ti-message-2" style="font-size:18px;"></i> Communication
+    </a>
+    <a href="#" class="nav-link disabled">
+      <i class="ti ti-chart-bar" style="font-size:18px;"></i> Rapports
+    </a>
+  </nav>
+
+  <!-- Footer sidebar -->
+<div style="padding:16px 20px; border-top:1px solid #F1F5F9;">
+  <div style="display:flex; align-items:center; gap:10px;">
+    
+    <!-- Initiales dynamiques -->
+    <div style="width:38px; height:38px; background:linear-gradient(135deg, #4F46E5, #7C3AED); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; color:#fff; flex-shrink:0;">
+      {{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}
+    </div>
+
+    <div style="flex:1; min-width:0;">
+      <!-- Nom complet dynamique -->
+      <p style="color:#0F172A; font-size:13px; font-weight:600; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+        {{ request.user.first_name }} {{ request.user.last_name }}
+      </p>
+      <p style="color:#94A3B8; font-size:11px; margin:0;">{{ request.user.username }}</p>
+    </div>
+
+    <!-- Bouton déconnexion -->
+    <a href="{% url 'accounts:deconnexion' %}"
+       title="Se déconnecter"
+       style="width:30px; height:30px; border-radius:8px; background:#FEF2F2; display:flex; align-items:center; justify-content:center; flex-shrink:0; text-decoration:none;">
+      <i class="ti ti-logout" style="font-size:15px; color:#EF4444;" aria-hidden="true"></i>
+    </a>
+
+  </div>
+</div>
+</aside>
+
+<!-- Main -->
+<div style="margin-left:260px; flex:1; display:flex; flex-direction:column; min-height:100vh;">
+
+  <!-- Topbar -->
+  <header style="background:#FFFFFF; border-bottom:1px solid #F1F5F9; padding:0 32px; height:72px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10;">
+    <div>
+      <h1 style="font-size:18px; font-weight:700; color:#0F172A; margin:0; letter-spacing:-0.3px;">{% block page_title %}{% endblock %}</h1>
+      <p style="font-size:13px; color:#94A3B8; margin:0; font-weight:500;">{% block page_subtitle %}{% endblock %}</p>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      {% if messages %}
+        {% for message in messages %}
+        <span class="badge {% if message.tags == 'success' %}toast-success{% else %}toast-error{% endif %}">
+          {{ message }}
+        </span>
+        {% endfor %}
+      {% endif %}
+      <button style="background:#F8FAFC; border:none; border-radius:12px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s;">
+        <i class="ti ti-bell" style="font-size:18px; color:#64748B;"></i>
+      </button>
+      <button id="themeToggle" style="background:#F8FAFC; border:none; border-radius:12px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s;">
+        <i class="ti ti-sun" style="font-size:18px; color:#64748B;"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <main style="flex:1; padding:32px;">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+  // Theme toggle (Light / Dark)
+  document.addEventListener('DOMContentLoaded', function() {
+    const toggle = document.getElementById('themeToggle');
+    const icon = toggle.querySelector('i');
+    let darkMode = false;
+
+    toggle.addEventListener('click', function() {
+      darkMode = !darkMode;
+      if (darkMode) {
+        document.body.style.background = '#0F172A';
+        document.body.style.color = '#F1F5F9';
+        icon.className = 'ti ti-moon';
+        document.querySelectorAll('.stat-card, .card, .bg-white').forEach(el => {
+          el.style.background = '#1E293B';
+          el.style.borderColor = '#334155';
+        });
+        document.querySelectorAll('.text-gray-900, .text-gray-700, .text-gray-800').forEach(el => {
+          el.style.color = '#F1F5F9';
+        });
+        document.querySelectorAll('.text-gray-400, .text-gray-500, .text-gray-600').forEach(el => {
+          el.style.color = '#94A3B8';
+        });
+        document.querySelector('aside').style.background = '#1E293B';
+        document.querySelector('aside').style.borderColor = '#334155';
+        document.querySelector('header').style.background = '#1E293B';
+        document.querySelector('header').style.borderColor = '#334155';
+        document.querySelectorAll('.nav-link').forEach(el => {
+          if (!el.classList.contains('active')) {
+            el.style.color = '#94A3B8';
+          }
+        });
+        document.querySelectorAll('.btn-ghost').forEach(el => {
+          el.style.background = '#1E293B';
+          el.style.borderColor = '#334155';
+          el.style.color = '#F1F5F9';
+        });
+        document.querySelectorAll('.upload-zone').forEach(el => {
+          el.style.borderColor = '#334155';
+          el.style.background = '#1E293B';
+        });
+        document.querySelectorAll('input, select, textarea').forEach(el => {
+          el.style.background = '#1E293B';
+          el.style.borderColor = '#334155';
+          el.style.color = '#F1F5F9';
+        });
+      } else {
+        document.body.style.background = '#F8FAFC';
+        document.body.style.color = '#0F172A';
+        icon.className = 'ti ti-sun';
+        document.querySelectorAll('.stat-card, .card, .bg-white').forEach(el => {
+          el.style.background = '#FFFFFF';
+          el.style.borderColor = '#F1F5F9';
+        });
+        document.querySelectorAll('.text-gray-900, .text-gray-700, .text-gray-800').forEach(el => {
+          el.style.color = '';
+        });
+        document.querySelectorAll('.text-gray-400, .text-gray-500, .text-gray-600').forEach(el => {
+          el.style.color = '';
+        });
+        document.querySelector('aside').style.background = '#FFFFFF';
+        document.querySelector('aside').style.borderColor = '#F1F5F9';
+        document.querySelector('header').style.background = '#FFFFFF';
+        document.querySelector('header').style.borderColor = '#F1F5F9';
+        document.querySelectorAll('.nav-link').forEach(el => {
+          if (!el.classList.contains('active')) {
+            el.style.color = '#94A3B8';
+          }
+        });
+        document.querySelectorAll('.btn-ghost').forEach(el => {
+          el.style.background = '#FFFFFF';
+          el.style.borderColor = '#E2E8F0';
+          el.style.color = '#1E293B';
+        });
+        document.querySelectorAll('.upload-zone').forEach(el => {
+          el.style.borderColor = '#E2E8F0';
+          el.style.background = '#FFFFFF';
+        });
+        document.querySelectorAll('input, select, textarea').forEach(el => {
+          el.style.background = '#FFFFFF';
+          el.style.borderColor = '#E2E8F0';
+          el.style.color = '#0F172A';
+        });
+      }
+    });
+  });
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,511 @@
+{% extends 'base.html' %}
+
+{% block title %}Importer des clients — Songma{% endblock %}
+{% block page_title %}Importer des clients{% endblock %}
+{% block page_subtitle %}Importez massivement vos clients{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <!-- Messages -->
+  {% if messages %}
+    {% for message in messages %}
+    <div class="mb-4 p-4 rounded-xl {% if message.tags == 'success' %}bg-green-50 border border-green-200 text-green-800{% else %}bg-red-50 border border-red-200 text-red-800{% endif %}">
+      {{ message }}
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="card p-8">
+    
+    <!-- 1. Import par fichier -->
+    <div class="mb-8">
+      <h3 class="text-sm font-semibold text-gray-700 mb-3">📄 Importer depuis un fichier</h3>
+      <form method="post" enctype="multipart/form-data" id="fileUploadForm">
+        {% csrf_token %}
+        <div id="dropZone" 
+             class="border-2 border-dashed border-gray-300 rounded-2xl p-10 text-center hover:border-indigo-400 transition-all cursor-pointer bg-gray-50/50">
+          <i class="ti ti-cloud-upload text-4xl text-gray-400 mb-3 block"></i>
+          <p class="text-sm font-medium text-gray-600">Glissez-déposez votre fichier ici</p>
+          <p class="text-xs text-gray-400 mt-1">ou cliquez pour parcourir</p>
+          <p class="text-xs text-gray-300 mt-3">
+            Formats supportés : <span class="font-medium text-gray-500">CSV, Excel (.xlsx)</span>
+          </p>
+          <input type="file" name="fichier" id="fileInput" class="hidden" accept=".csv,.xlsx,.xls">
+          <div id="fileInfo" class="mt-3 hidden">
+            <span class="text-sm text-indigo-600 font-medium" id="fileName"></span>
+            <button type="button" id="removeFile" class="text-xs text-red-500 ml-2">✕</button>
+          </div>
+        </div>
+        <button type="submit" id="uploadBtn" 
+                class="btn-primary mt-4 w-full justify-center disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled>
+          <i class="ti ti-upload"></i> Importer le fichier
+        </button>
+      </form>
+    </div>
+
+    <div class="border-t border-gray-100 my-6"></div>
+
+    <!-- 2. Import par texte -->
+    <div class="mb-8">
+      <h3 class="text-sm font-semibold text-gray-700 mb-3">📝 Importer depuis du texte</h3>
+      <form method="post" id="textImportForm">
+        {% csrf_token %}
+        <textarea name="donnees_texte" id="textArea" rows="5" 
+                  placeholder="Collez vos données ici (1 client par ligne)&#10;Exemple:&#10;Jean Dupont, 771234567, Dakar&#10;Marie Diop, 778765432, Thiès"
+                  class="w-full font-mono text-sm"></textarea>
+        <div class="flex gap-3 mt-3">
+          <button type="submit" class="btn-primary text-sm flex-1 justify-center">
+            <i class="ti ti-file-import"></i> Importer les données
+          </button>
+          <button type="button" id="clearText" class="btn-ghost text-sm">
+            Effacer
+          </button>
+        </div>
+      </form>
+      <p class="text-xs text-gray-400 mt-2">
+        <i class="ti ti-info-circle"></i> Format : <strong>Nom Prénom, Téléphone, Localisation</strong> (séparateur : virgule ou point-virgule)
+      </p>
+    </div>
+
+    <div class="border-t border-gray-100 my-6"></div>
+
+    <!-- 3. Import vocal -->
+    <div>
+      <h3 class="text-sm font-semibold text-gray-700 mb-3">🎤 Saisie vocale</h3>
+      
+      <!-- Vérification du support -->
+      <div id="voiceSupportCheck" class="mb-3">
+        {% if request.user_agent.is_mobile %}
+          <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-xs text-yellow-800">
+            <i class="ti ti-alert-triangle"></i> La reconnaissance vocale fonctionne mieux sur Chrome/Edge/Safari desktop
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="flex gap-3 items-start flex-wrap">
+        <button id="voiceBtn" class="btn-primary text-sm flex items-center gap-2">
+          <i class="ti ti-microphone"></i> Démarrer l'enregistrement
+        </button>
+        <span id="voiceStatus" class="text-xs text-gray-400 self-center">Cliquez pour dicter</span>
+        <span id="voiceTimer" class="text-xs text-gray-400 self-center hidden">⏱️ 0s</span>
+      </div>
+      
+      <!-- Résultat de la transcription -->
+      <div id="voiceResult" class="mt-3 hidden">
+        <div class="bg-gray-50 rounded-xl p-4 border border-gray-200">
+          <div class="flex justify-between items-start mb-2">
+            <p class="text-xs font-medium text-gray-500">Transcription :</p>
+            <button id="copyVoiceText" class="text-xs text-indigo-600 hover:text-indigo-800">
+              <i class="ti ti-copy"></i> Copier
+            </button>
+          </div>
+          <p id="transcribedText" class="text-sm text-gray-700 min-h-[40px]"></p>
+          <div class="flex gap-3 mt-3">
+            <button id="processVoiceBtn" class="btn-primary text-sm flex-1 justify-center">
+              <i class="ti ti-check"></i> Traiter la transcription
+            </button>
+            <button id="clearVoiceBtn" class="btn-ghost text-sm">
+              Effacer
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Message d'erreur détaillé -->
+      <div id="voiceError" class="mt-3 hidden">
+        <div class="bg-red-50 border border-red-200 rounded-xl p-4">
+          <p class="text-sm text-red-800 font-medium">⚠️ Problème de reconnaissance vocale</p>
+          <p id="voiceErrorMessage" class="text-xs text-red-600 mt-1"></p>
+          <button id="voiceRetryBtn" class="btn-outline text-xs mt-2">
+            <i class="ti ti-refresh"></i> Réessayer
+          </button>
+          <button id="voiceFallbackBtn" class="btn-ghost text-xs mt-2 ml-2">
+            <i class="ti ti-keyboard"></i> Saisir manuellement
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-8 pt-6 border-t border-gray-100 flex justify-between items-center">
+      <a href="{% url 'clients:liste' %}" class="text-sm text-gray-400 hover:text-gray-600 transition-colors">
+        ← Retour à la liste
+      </a>
+      <a href="#" class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">
+        Télécharger un modèle CSV
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  
+  // ============ GESTION DU FICHIER ============
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const fileInfo = document.getElementById('fileInfo');
+  const fileName = document.getElementById('fileName');
+  const removeFile = document.getElementById('removeFile');
+  const uploadBtn = document.getElementById('uploadBtn');
+  
+  dropZone.addEventListener('click', () => fileInput.click());
+  
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('border-indigo-400', 'bg-indigo-50/50');
+  });
+  
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('border-indigo-400', 'bg-indigo-50/50');
+  });
+  
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('border-indigo-400', 'bg-indigo-50/50');
+    if (e.dataTransfer.files.length) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+  
+  fileInput.addEventListener('change', function() {
+    if (this.files.length) {
+      handleFile(this.files[0]);
+    }
+  });
+  
+  function handleFile(file) {
+    const validExtensions = ['.csv', '.xlsx', '.xls'];
+    const ext = '.' + file.name.split('.').pop().toLowerCase();
+    
+    if (!validExtensions.includes(ext)) {
+      showError('Format non supporté. Utilisez CSV ou Excel.');
+      fileInput.value = '';
+      return;
+    }
+    
+    fileName.textContent = file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+    fileInfo.classList.remove('hidden');
+    uploadBtn.disabled = false;
+  }
+  
+  removeFile.addEventListener('click', () => {
+    fileInput.value = '';
+    fileInfo.classList.add('hidden');
+    uploadBtn.disabled = true;
+  });
+  
+  function showError(msg) {
+    alert(msg); // Fallback simple, vous pouvez remplacer par un toast
+  }
+  
+  // ============ GESTION DU TEXTE ============
+  document.getElementById('clearText').addEventListener('click', () => {
+    document.getElementById('textArea').value = '';
+  });
+  
+  // ============ RECONNAISSANCE VOCALE AMÉLIORÉE ============
+  const voiceBtn = document.getElementById('voiceBtn');
+  const voiceStatus = document.getElementById('voiceStatus');
+  const voiceTimer = document.getElementById('voiceTimer');
+  const voiceResult = document.getElementById('voiceResult');
+  const voiceError = document.getElementById('voiceError');
+  const voiceErrorMessage = document.getElementById('voiceErrorMessage');
+  const transcribedText = document.getElementById('transcribedText');
+  const processVoiceBtn = document.getElementById('processVoiceBtn');
+  const clearVoiceBtn = document.getElementById('clearVoiceBtn');
+  const copyVoiceText = document.getElementById('copyVoiceText');
+  const voiceRetryBtn = document.getElementById('voiceRetryBtn');
+  const voiceFallbackBtn = document.getElementById('voiceFallbackBtn');
+  
+  let recognition = null;
+  let isRecording = false;
+  let timerInterval = null;
+  let seconds = 0;
+  
+  // Fonction pour afficher l'erreur
+  function showVoiceError(message) {
+    voiceError.classList.remove('hidden');
+    voiceErrorMessage.textContent = message;
+    voiceStatus.textContent = '❌ Erreur';
+    voiceStatus.className = 'text-xs text-red-500 self-center';
+    voiceResult.classList.add('hidden');
+  }
+  
+  // Fonction pour cacher l'erreur
+  function hideVoiceError() {
+    voiceError.classList.add('hidden');
+  }
+  
+  // Vérifier le support
+  function checkVoiceSupport() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      showVoiceError('Votre navigateur ne supporte pas la reconnaissance vocale. Utilisez Chrome, Edge ou Safari.');
+      voiceBtn.disabled = true;
+      voiceBtn.className = 'btn-ghost text-sm flex items-center gap-2 opacity-50 cursor-not-allowed';
+      voiceBtn.innerHTML = '<i class="ti ti-microphone-off"></i> Non supporté';
+      return false;
+    }
+    
+    // Vérifier les permissions
+    if (navigator.permissions) {
+      navigator.permissions.query({ name: 'microphone' })
+        .then(result => {
+          if (result.state === 'denied') {
+            showVoiceError('L\'accès au microphone a été refusé. Autorisez-le dans les paramètres de votre navigateur.');
+            voiceBtn.disabled = true;
+            voiceBtn.className = 'btn-ghost text-sm flex items-center gap-2 opacity-50 cursor-not-allowed';
+            voiceBtn.innerHTML = '<i class="ti ti-microphone-off"></i> Microphone bloqué';
+          }
+        })
+        .catch(() => {
+          // Ignorer les erreurs de permissions sur certains navigateurs
+        });
+    }
+    
+    return true;
+  }
+  
+  // Initialiser la reconnaissance
+  function initRecognition() {
+    if (!checkVoiceSupport()) return null;
+    
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new SpeechRecognition();
+    rec.lang = 'fr-FR';
+    rec.continuous = false;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    
+    rec.onstart = function() {
+      isRecording = true;
+      voiceBtn.innerHTML = '<i class="ti ti-microphone-2"></i> Enregistrement...';
+      voiceBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+      voiceBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
+      voiceStatus.textContent = '🎙️ Écoute en cours...';
+      voiceStatus.className = 'text-xs text-red-500 font-medium self-center';
+      voiceTimer.classList.remove('hidden');
+      seconds = 0;
+      timerInterval = setInterval(() => {
+        seconds++;
+        voiceTimer.textContent = '⏱️ ' + seconds + 's';
+      }, 1000);
+      hideVoiceError();
+    };
+    
+    rec.onresult = function(event) {
+      const transcript = event.results[0][0].transcript;
+      transcribedText.textContent = transcript;
+      voiceResult.classList.remove('hidden');
+      voiceStatus.textContent = '✅ Transcription réussie !';
+      voiceStatus.className = 'text-xs text-green-600 font-medium self-center';
+    };
+    
+    rec.onerror = function(event) {
+      console.error('Erreur reconnaissance vocale:', event.error);
+      clearInterval(timerInterval);
+      timerInterval = null;
+      voiceTimer.classList.add('hidden');
+      
+      let msg = '';
+      switch(event.error) {
+        case 'not-allowed':
+          msg = 'Accès au microphone refusé. Autorisez l\'accès dans votre navigateur.';
+          break;
+        case 'no-speech':
+          msg = 'Aucune parole détectée. Vérifiez votre microphone.';
+          break;
+        case 'audio-capture':
+          msg = 'Microphone introuvable. Vérifiez vos périphériques audio.';
+          break;
+        case 'network':
+          msg = 'Erreur réseau. Vérifiez votre connexion internet.';
+          break;
+        case 'aborted':
+          msg = 'Enregistrement annulé.';
+          break;
+        default:
+          msg = 'Erreur : ' + event.error + '. Réessayez.';
+      }
+      showVoiceError(msg);
+      resetVoiceButton();
+    };
+    
+    rec.onend = function() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      voiceTimer.classList.add('hidden');
+      resetVoiceButton();
+      
+      if (!voiceResult.classList.contains('hidden') && !voiceError.classList.contains('hidden')) {
+        voiceStatus.textContent = '✅ Transcription disponible';
+        voiceStatus.className = 'text-xs text-green-600 font-medium self-center';
+      } else if (!voiceError.classList.contains('hidden')) {
+        // L'erreur est déjà affichée
+      } else {
+        voiceStatus.textContent = 'Cliquez pour dicter';
+        voiceStatus.className = 'text-xs text-gray-400 self-center';
+      }
+    };
+    
+    return rec;
+  }
+  
+  // Réinitialiser le bouton vocal
+  function resetVoiceButton() {
+    isRecording = false;
+    voiceBtn.innerHTML = '<i class="ti ti-microphone"></i> Démarrer l\'enregistrement';
+    voiceBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+    voiceBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
+  }
+  
+  // Démarrer la reconnaissance
+  function startRecognition() {
+    if (recognition) {
+      try {
+        recognition.start();
+      } catch (e) {
+        if (e.message.includes('already started')) {
+          // Déjà démarré, on arrête puis redémarre
+          try {
+            recognition.stop();
+            setTimeout(() => {
+              try {
+                recognition.start();
+              } catch (err) {
+                showVoiceError('Impossible de démarrer le microphone. Réessayez.');
+              }
+            }, 300);
+          } catch (err) {
+            showVoiceError('Impossible de contrôler le microphone. Réessayez.');
+          }
+        } else {
+          showVoiceError('Erreur inattendue : ' + e.message);
+        }
+      }
+    } else {
+      showVoiceError('Reconnaissance vocale non initialisée. Rechargez la page.');
+    }
+  }
+  
+  // Initialiser la reconnaissance vocale
+  if (checkVoiceSupport()) {
+    recognition = initRecognition();
+    
+    voiceBtn.addEventListener('click', function() {
+      hideVoiceError();
+      if (isRecording) {
+        try {
+          recognition.stop();
+        } catch (e) {
+          // Ignorer
+        }
+      } else {
+        startRecognition();
+      }
+    });
+    
+    // Réessayer
+    voiceRetryBtn.addEventListener('click', function() {
+      hideVoiceError();
+      if (isRecording) {
+        try {
+          recognition.stop();
+        } catch (e) {}
+      }
+      setTimeout(() => {
+        startRecognition();
+      }, 500);
+    });
+    
+    // Fallback vers la saisie texte
+    voiceFallbackBtn.addEventListener('click', function() {
+      voiceError.classList.add('hidden');
+      document.getElementById('textArea').focus();
+      voiceStatus.textContent = '📝 Saisie manuelle';
+      voiceStatus.className = 'text-xs text-gray-400 self-center';
+    });
+  }
+  
+  // Copier le texte transcrit
+  copyVoiceText.addEventListener('click', function() {
+    const text = transcribedText.textContent;
+    if (text) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+          const original = this.innerHTML;
+          this.innerHTML = '<i class="ti ti-check"></i> Copié !';
+          setTimeout(() => {
+            this.innerHTML = original;
+          }, 2000);
+        });
+      } else {
+        // Fallback
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        alert('Texte copié !');
+      }
+    }
+  });
+  
+  // Effacer la transcription
+  clearVoiceBtn.addEventListener('click', function() {
+    voiceResult.classList.add('hidden');
+    transcribedText.textContent = '';
+    voiceStatus.textContent = 'Cliquez pour dicter';
+    voiceStatus.className = 'text-xs text-gray-400 self-center';
+    hideVoiceError();
+  });
+  
+  // Traiter la transcription
+  processVoiceBtn.addEventListener('click', function() {
+    const text = transcribedText.textContent.trim();
+    if (text) {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = window.location.href;
+      
+      const csrf = document.createElement('input');
+      csrf.type = 'hidden';
+      csrf.name = 'csrfmiddlewaretoken';
+      csrf.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+      form.appendChild(csrf);
+      
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = 'transcription';
+      input.value = text;
+      form.appendChild(input);
+      
+      document.body.appendChild(form);
+      form.submit();
+    }
+  });
+  
+  // ============ DÉTECTION DES PERMISSIONS MICROPHONE ============
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'microphone' })
+      .then(result => {
+        result.onchange = function() {
+          if (this.state === 'denied') {
+            showVoiceError('L\'accès au microphone a été refusé. Autorisez-le dans les paramètres de votre navigateur.');
+            voiceBtn.disabled = true;
+            voiceBtn.className = 'btn-ghost text-sm flex items-center gap-2 opacity-50 cursor-not-allowed';
+            voiceBtn.innerHTML = '<i class="ti ti-microphone-off"></i> Microphone bloqué';
+          } else if (this.state === 'granted') {
+            hideVoiceError();
+            voiceBtn.disabled = false;
+            voiceBtn.className = 'btn-primary text-sm flex items-center gap-2';
+            voiceBtn.innerHTML = '<i class="ti ti-microphone"></i> Démarrer l\'enregistrement';
+          }
+        };
+      })
+      .catch(() => {});
+  }
+});
+</script>
+{% endblock %}

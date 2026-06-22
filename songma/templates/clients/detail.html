@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ client.nom_complet }} — Songma{% endblock %}
+{% block page_title %}{{ client.nom_complet }}{% endblock %}
+{% block page_subtitle %}Client depuis {{ client.date_creation|date:"d/m/Y" }}{% endblock %}
+
+{% block content %}
+<div class="flex gap-8">
+
+  <!-- Colonne gauche -->
+  <div class="flex-1 space-y-6">
+
+    <!-- Conseil IA -->
+    <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-5">
+      <p class="text-xs font-semibold text-indigo-600 mb-1.5 flex items-center gap-2">
+        <i class="ti ti-sparkles text-sm"></i> Conseil IA
+      </p>
+      <p class="text-sm text-indigo-800 leading-relaxed">{{ conseil_ia }}</p>
+    </div>
+
+    <!-- Transactions -->
+    <div class="card">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <h2 class="text-sm font-semibold text-gray-900">Transactions</h2>
+        <a href="{% url 'clients:paiement' client.pk %}"
+           class="btn-primary text-xs px-4 ">
+          <i class="ti ti-plus"></i> Nouveau paiement
+        </a>
+      </div>
+      {% if transactions %}
+        {% for tx in transactions %}
+        <div class="flex items-center gap-4 px-5 py-3.5 border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
+          <div class="w-10 h-10 rounded-full bg-green-50 text-green-700 flex items-center justify-center">
+            <i class="ti ti-arrows-exchange text-sm"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-sm text-gray-900 font-medium">{{ tx.montant|floatformat:0 }} FCFA</p>
+            <p class="text-xs text-gray-400">{{ tx.produit|default:"—" }}</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-gray-500">{{ tx.date|date:"d/m/Y" }}</p>
+            <p class="text-xs text-gray-400">{{ tx.get_moyen_paiement_display }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="py-10 text-center text-sm text-gray-400">
+          Aucune transaction enregistrée.
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Colonne droite -->
+  <div class="w-80 space-y-6">
+
+    <!-- Fiche -->
+    <div class="card p-5">
+      <div class="flex items-center gap-4 mb-5">
+        <div class="w-14 h-14 rounded-full flex items-center justify-center text-base font-semibold seg-{{ client.segment }}">
+          {{ client.initiales }}
+        </div>
+        <div>
+          <p class="text-base font-semibold text-gray-900">{{ client.nom_complet }}</p>
+          <span class="text-xs px-3 py-1 rounded-full font-medium seg-{{ client.segment }}">
+            {{ client.get_segment_display }}
+          </span>
+        </div>
+      </div>
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between py-2 border-b border-gray-50">
+          <span class="text-gray-400">Téléphone</span>
+          <span class="font-medium text-gray-800">{{ client.telephone }}</span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-50">
+          <span class="text-gray-400">Localisation</span>
+          <span class="font-medium text-gray-800">{{ client.localisation|default:"—" }}</span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-50">
+          <span class="text-gray-400">Total dépensé</span>
+          <span class="font-medium text-gray-800">{{ client.total_depense|floatformat:0 }} FCFA</span>
+        </div>
+        <div class="flex justify-between py-2 border-b border-gray-50">
+          <span class="text-gray-400">Nb achats</span>
+          <span class="font-medium text-gray-800">{{ client.nb_achats }}</span>
+        </div>
+        <div class="flex justify-between py-2">
+          <span class="text-gray-400">Dernier achat</span>
+          <span class="font-medium text-gray-800">
+            {% with j=client.jours_depuis_dernier_achat %}
+              {% if j is None %}Jamais
+              {% elif j == 0 %}Aujourd'hui
+              {% elif j == 1 %}Hier
+              {% else %}{{ j }} jours{% endif %}
+            {% endwith %}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    {% if client.notes %}
+    <div class="card p-5">
+      <p class="text-xs font-semibold text-gray-400 mb-2">Notes</p>
+      <p class="text-sm text-gray-700 leading-relaxed">{{ client.notes }}</p>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="flex flex-col gap-2.5">
+      <a href="{% url 'clients:modifier' client.pk %}"
+         class="btn-ghost justify-center text-sm">
+        <i class="ti ti-edit"></i> Modifier
+      </a>
+      <a href="{% url 'clients:liste' %}"
+         class="flex items-center justify-center gap-2 text-gray-400 text-sm hover:text-gray-600 transition-colors">
+        ← Retour à la liste
+      </a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
