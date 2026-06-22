@@ -261,13 +261,7 @@
       <tbody>
         {% for client in clients %}
         <tr class="sg-row"
-            data-id="{{ client.pk }}"
-            data-prenom="{{ client.prenom|default:'' }}"
-            data-nom="{{ client.nom|default:'' }}"
-            data-telephone="{{ client.telephone|default:'' }}"
-            data-localisation="{{ client.localisation|default:'' }}"
-            data-notes="{{ client.notes|default:'' }}"
-            data-url="{% url 'clients:detail' client.pk %}">
+            data-id="{{ client.pk }}">
           <td>
             <div class="flex items-center gap-3">
               <div class="sg-avatar seg-{{ client.segment }}">{{ client.initiales }}</div>
@@ -290,10 +284,33 @@
               {% endif %}
             {% endwith %}
           </td>
-          <td>
+          {% comment %} <td>
             <button type="button" class="btn-edit-client text-sm font-semibold" style="color:var(--sg-indigo)">
               Modifier
             </button>
+          </td> {% endcomment %}
+          <td>
+            <div class="flex items-center gap-2">
+              <button type="button" 
+                  class="btn-edit-client text-sm font-semibold"
+                  style="color:var(--sg-indigo);"
+                  data-id="{{ client.pk }}"
+                  data-prenom="{{ client.prenom|default:'' }}"
+                  data-nom="{{ client.nom|default:'' }}"
+                  data-telephone="{{ client.telephone|default:'' }}"
+                  data-localisation="{{ client.localisation|default:'' }}"
+                  data-notes="{{ client.notes|default:'' }}"
+                  data-url="{% url 'clients:modifier' client.pk %}"
+                  >
+                <i class="ti ti-edit"></i> Modifier
+              </button>
+              <span class="text-gray-300">|</span>
+              <a href="{% url 'clients:detail' client.pk %}" 
+                class="text-sm font-semibold" 
+                style="color:var(--sg-ink-soft); text-decoration:none; hover:color:var(--sg-indigo);">
+                <i class="ti ti-eye"></i> Voir
+              </a>
+            </div>
           </td>
         </tr>
         {% endfor %}
@@ -304,9 +321,9 @@
   <div class="py-16 text-center">
     <i class="ti ti-users text-5xl block mb-4" style="color:#E4E4EA"></i>
     <p class="text-sm" style="color:var(--sg-ink-soft)">Aucun client trouvé.</p>
-    <button type="button" id="btnNewClientEmpty" class="mt-4 inline-block text-sm font-semibold" style="color:var(--sg-indigo)">
+    {% comment %} <button type="button" id="btnNewClientEmpty" class="mt-4 inline-block text-sm font-semibold" style="color:var(--sg-indigo)">
       Ajouter le premier client →
-    </button>
+    </button> {% endcomment %}
   </div>
   {% endif %}
 </div>
@@ -545,47 +562,85 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function openCreatePanel() {
-    resetClientForm();
+  // Réinitialiser tous les champs
+  Object.values(fields).forEach(f => f.value = '');
+  clientIdField.value = '';
+  document.getElementById('err_telephone').classList.add('hidden');
+  
+  slideoverEyebrow.textContent = 'Nouveau client';
+  slideoverTitle.textContent = 'Ajouter un client';
+  slideoverSubmit.textContent = 'Créer le client';
+  clientForm.action = "{% url 'clients:creer' %}";
+  
+  openPanel(slideover);
+  fields.nom.focus();
+}
+
+  // ============================================================
+// SLIDE-OVER : CRÉER / MODIFIER UN CLIENT
+// ============================================================
+
+function openEditPanel(prenom, nom, telephone, localisation, notes, id, url) {
+  fields.prenom.value = prenom || '';
+  fields.nom.value = nom || '';
+  fields.telephone.value = telephone || '';
+  fields.localisation.value = localisation || '';
+  fields.notes.value = notes || '';
+  clientIdField.value = id || '';
+  
+  if (id) {
+    slideoverEyebrow.textContent = 'Client #' + id;
+    slideoverTitle.textContent = (prenom && nom) ? (prenom + ' ' + nom) : 'Modifier le client';
+    slideoverSubmit.textContent = 'Enregistrer';
+    clientForm.action = url || "{% url 'clients:modifier' 0 %}".replace('0', id);
+  } else {
     slideoverEyebrow.textContent = 'Nouveau client';
     slideoverTitle.textContent = 'Ajouter un client';
     slideoverSubmit.textContent = 'Créer le client';
-    // Adapte cette URL à ta vue de création réelle si elle diffère
     clientForm.action = "{% url 'clients:creer' %}";
-    openPanel(slideover);
-    fields.nom.focus();
   }
-
-  function openEditPanel(row) {
-    fields.prenom.value = row.dataset.prenom;
-    fields.nom.value = row.dataset.nom;
-    fields.telephone.value = row.dataset.telephone;
-    fields.localisation.value = row.dataset.localisation;
-    fields.notes.value = row.dataset.notes;
-    clientIdField.value = row.dataset.id;
-    slideoverEyebrow.textContent = 'Client #' + row.dataset.id;
-    slideoverTitle.textContent = row.dataset.nom ? (row.dataset.prenom + ' ' + row.dataset.nom) : 'Modifier le client';
-    slideoverSubmit.textContent = 'Enregistrer';
-    // Adapte cette URL à ta vue de modification réelle (ex: clients:modifier avec pk)
-    clientForm.action = row.dataset.url;
-    openPanel(slideover);
-    fields.nom.focus();
-  }
+  
+  openPanel(slideover);
+  fields.nom.focus();
+}
 
   document.getElementById('btnNewClient')?.addEventListener('click', openCreatePanel);
   document.getElementById('btnNewClientEmpty')?.addEventListener('click', openCreatePanel);
   document.getElementById('btnCloseSlideover').addEventListener('click', closeAllPanels);
   document.getElementById('btnCancelSlideover').addEventListener('click', closeAllPanels);
 
-  document.querySelectorAll('.btn-edit-client').forEach(btn => {
-    btn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      openEditPanel(this.closest('.sg-row'));
-    });
+  // ================== BOUTON "MODIFIER" ==================
+document.querySelectorAll('.btn-edit-client').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation(); // Empêche la propagation vers la ligne
+    
+    // Récupérer les données depuis les attributs data-*
+    const id = this.dataset.id;
+    const prenom = this.dataset.prenom;
+    const nom = this.dataset.nom;
+    const telephone = this.dataset.telephone;
+    const localisation = this.dataset.localisation;
+    const notes = this.dataset.notes;
+    const url = this.dataset.url;
+    
+    openEditPanel(prenom, nom, telephone, localisation, notes, id, url);
   });
-  // Cliquer sur la ligne ouvre aussi l'édition
-  document.querySelectorAll('.sg-row').forEach(row => {
-    row.addEventListener('click', () => openEditPanel(row));
+});
+
+// ================== CLIC SUR LA LIGNE (REDIRECTION VERS LE DÉTAIL) ==================
+document.querySelectorAll('.sg-row').forEach(row => {
+  row.addEventListener('click', function(e) {
+    // Si le clic est sur un bouton "Modifier" ou un lien, ne rien faire
+    if (e.target.closest('.btn-edit-client') || e.target.closest('a')) {
+      return;
+    }
+    // Rediriger vers la page de détail
+    const id = this.dataset.id;
+    if (id) {
+      window.location.href = "{% url 'clients:detail' 0 %}".replace('0', id);
+    }
   });
+});
 
   /* ============================================================
      MODAL IMPORT : ONGLETS
