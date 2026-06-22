@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -8,6 +9,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/components/modal.css' %}">
   <style>
     * { font-family: 'Poppins', sans-serif; }
     
@@ -365,6 +367,7 @@
     });
   });
 </script>
+{% include 'clients/components/_confirm_modal.html' %}
 {% block extra_scripts %}{% endblock %}
 </body>
 </html>

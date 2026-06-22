@@ -547,3 +547,18 @@ def transcrire_audio(request):
             {"error": "La transcription a échoué. Réessayez ou saisissez le texte manuellement."},
             status=502,
         )
+        
+        
+
+
+@login_required
+def supprimer(request, pk):
+    client = get_object_or_404(Client, pk=pk)
+    nom_client = client.nom_complet
+    
+    if request.method == 'POST':
+        client.delete()
+        messages.success(request, f'Le client "{nom_client}" a été supprimé avec succès.')
+        return redirect('clients:liste')
+    
+    return redirect('clients:detail', pk=pk)

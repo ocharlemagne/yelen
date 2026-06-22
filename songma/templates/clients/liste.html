@@ -310,6 +310,14 @@
                 style="color:var(--sg-ink-soft); text-decoration:none; hover:color:var(--sg-indigo);">
                 <i class="ti ti-eye"></i> Voir
               </a>
+              <span class="text-gray-300">|</span>
+              <button type="button" 
+                      class="btn-delete-client text-sm font-semibold"
+                      style="color:#EF4444; hover:color:#DC2626;"
+                      data-id="{{ client.pk }}"
+                      data-nom="{{ client.nom_complet }}">
+                <i class="ti ti-trash"></i>
+              </button>
             </div>
           </td>
         </tr>
@@ -330,12 +338,14 @@
 
 <!-- ====================== Overlay partagé ====================== -->
 <div class="sg-overlay" id="sgOverlay"></div>
-
+{% include 'clients/components/_confirm_modal.html' %}
 <!-- ====================== Slide-over : Fiche client ====================== -->
 <aside class="sg-slideover" id="clientSlideover" aria-hidden="true">
   <form method="post" id="clientForm" action="{% url 'clients:creer' %}">
     {% csrf_token %}
     <input type="hidden" name="client_id" id="clientIdField" value="">
+    <input type="hidden" name="_method" id="methodField" value="POST">
+
 
     <div class="sg-slideover-head">
       <div>
@@ -376,6 +386,11 @@
     <div class="sg-slideover-foot">
       <button type="submit" class="btn-primary flex-1 justify-center" id="slideoverSubmit">
         Créer le client
+      </button>
+      <button type="button" id="btnDeleteClient" 
+              class="hidden px-4 py-2.5 rounded-xl text-sm font-semibold text-red-600 hover:bg-red-50 transition-colors"
+              style="border:1px solid #FECACA;">
+        <i class="ti ti-trash"></i> Supprimer
       </button>
       <button type="button" class="btn-ghost" id="btnCancelSlideover">Annuler</button>
     </div>
@@ -509,8 +524,8 @@
 </div>
 
 {% endblock %}
-
 {% block extra_scripts %}
+<script type="module" src="{% static 'js/clients/liste.js' %}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -520,6 +535,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const overlay = document.getElementById('sgOverlay');
   const slideover = document.getElementById('clientSlideover');
   const modal = document.getElementById('importModal');
+  const btnDelete = document.getElementById('btnDeleteClient');
 
   function openPanel(panel) {
     overlay.classList.add('is-open');
@@ -554,6 +570,55 @@ document.addEventListener('DOMContentLoaded', function () {
     localisation: document.getElementById('f_localisation'),
     notes: document.getElementById('f_notes'),
   };
+
+  // ================== MODALE DE CONFIRMATION ==================
+function showConfirmDialog(title, message, onConfirm) {
+  const confirmModal = document.getElementById('confirmModal');
+  const confirmOverlay = document.getElementById('confirmOverlay');
+  const confirmTitle = document.getElementById('confirmTitle');
+  const confirmMessage = document.getElementById('confirmMessage');
+  const confirmDeleteBtn = document.getElementById('confirmDelete');
+  const confirmCancelBtn = document.getElementById('confirmCancel');
+
+  confirmTitle.textContent = title || 'Confirmer la suppression';
+  confirmMessage.textContent = message || 'Cette action est irréversible.';
+  
+  confirmModal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    confirmModal.classList.add('open');
+    confirmOverlay.classList.add('open');
+  });
+
+  // Nettoyer les anciens événements
+  const newConfirmBtn = confirmDeleteBtn.cloneNode(true);
+  confirmDeleteBtn.parentNode.replaceChild(newConfirmBtn, confirmDeleteBtn);
+  
+  const newCancelBtn = confirmCancelBtn.cloneNode(true);
+  confirmCancelBtn.parentNode.replaceChild(newCancelBtn, confirmCancelBtn);
+
+  newCancelBtn.addEventListener('click', function closeConfirm() {
+    confirmModal.classList.remove('open');
+    confirmOverlay.classList.remove('open');
+    setTimeout(() => confirmModal.classList.add('hidden'), 250);
+  });
+
+  newConfirmBtn.addEventListener('click', function() {
+    if (onConfirm) onConfirm();
+    confirmModal.classList.remove('open');
+    confirmOverlay.classList.remove('open');
+    setTimeout(() => confirmModal.classList.add('hidden'), 250);
+  });
+
+  // Fermer avec Escape
+  document.addEventListener('keydown', function escHandler(e) {
+    if (e.key === 'Escape') {
+      confirmModal.classList.remove('open');
+      confirmOverlay.classList.remove('open');
+      setTimeout(() => confirmModal.classList.add('hidden'), 250);
+      document.removeEventListener('keydown', escHandler);
+    }
+  });
+}
 
   function resetClientForm() {
     Object.values(fields).forEach(f => f.value = '');
@@ -593,11 +658,13 @@ function openEditPanel(prenom, nom, telephone, localisation, notes, id, url) {
     slideoverTitle.textContent = (prenom && nom) ? (prenom + ' ' + nom) : 'Modifier le client';
     slideoverSubmit.textContent = 'Enregistrer';
     clientForm.action = url || "{% url 'clients:modifier' 0 %}".replace('0', id);
+    btnDelete.classList.remove('hidden');
   } else {
     slideoverEyebrow.textContent = 'Nouveau client';
     slideoverTitle.textContent = 'Ajouter un client';
     slideoverSubmit.textContent = 'Créer le client';
     clientForm.action = "{% url 'clients:creer' %}";
+    btnDelete.classList.add('hidden');
   }
   
   openPanel(slideover);
@@ -624,6 +691,36 @@ document.querySelectorAll('.btn-edit-client').forEach(btn => {
     const url = this.dataset.url;
     
     openEditPanel(prenom, nom, telephone, localisation, notes, id, url);
+  });
+});
+// ================== BOUTON SUPPRIMER DANS LA LISTE ==================
+document.querySelectorAll('.btn-delete-client').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    
+    const id = this.dataset.id;
+    const nom = this.dataset.nom;
+    
+    if (!id) return;
+    
+    showConfirmDialog(
+      `Supprimer "${nom}" ?`,
+      `Le client "${nom}" sera définitivement supprimé. Cette action est irréversible.`,
+      function() {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = "{% url 'clients:supprimer' 0 %}".replace('0', id);
+        
+        const csrf = document.createElement('input');
+        csrf.type = 'hidden';
+        csrf.name = 'csrfmiddlewaretoken';
+        csrf.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        form.appendChild(csrf);
+        
+        document.body.appendChild(form);
+        form.submit();
+      }
+    );
   });
 });
 
@@ -899,6 +996,37 @@ document.querySelectorAll('.sg-row').forEach(row => {
   });
 
   checkMicSupport();
+});
+
+// ================== BOUTON SUPPRIMER ==================
+const btnDelete = document.getElementById('btnDeleteClient');
+
+btnDelete.addEventListener('click', function(e) {
+  e.stopPropagation();
+  
+  const id = clientIdField.value;
+  const nom = fields.prenom.value + ' ' + fields.nom.value;
+  
+  if (!id) return;
+  
+  showConfirmDialog(
+    `Supprimer "${nom.trim()}" ?`,
+    `Le client "${nom.trim()}" sera définitivement supprimé. Cette action est irréversible.`,
+    function() {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = "{% url 'clients:supprimer' 0 %}".replace('0', id);
+      
+      const csrf = document.createElement('input');
+      csrf.type = 'hidden';
+      csrf.name = 'csrfmiddlewaretoken';
+      csrf.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+      form.appendChild(csrf);
+      
+      document.body.appendChild(form);
+      form.submit();
+    }
+  );
 });
 </script>
 {% endblock %}

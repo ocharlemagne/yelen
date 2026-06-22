@@ -11,4 +11,6 @@ urlpatterns = [
     path('<int:pk>/modifier/', views.modifier_client, name='modifier'),
     path('<int:pk>/paiement/', views.ajouter_paiement, name='paiement'),
     path("transcrire-audio/", views.transcrire_audio, name="transcrire_audio"),
+    path('<int:pk>/supprimer/', views.supprimer, name='supprimer'),
+
 ]
