@@ -15,5 +15,6 @@ urlpatterns = [
     path('transforme/<int:pk>/', views.transformer_vente, name='transforme_vente'),
     path('supprimer/<int:pk>/', views.supprimer_devis, name='supprimer'),
     path('pdf/<int:pk>/', views.exporter_pdf, name='pdf'),
-    path('imprimer/<int:pk>/', views.exporter_pdf, name='imprimer'),  # Même fonction
+    path('<int:pk>/word/',   views.exporter_word,  name='exporter_word'),
+    path('imprimer/<int:pk>/', views.exporter_pdf, name='imprimer'),  
 ]

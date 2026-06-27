@@ -1,4 +1,3 @@
-<!-- devis/templates/devis/liste.html -->
 {% extends 'base.html' %}
 {% block title %}Devis — Songma{% endblock %}
 {% block page_title %}Devis{% endblock %}
@@ -26,15 +25,45 @@
   </div>
 </div>
 
-<div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
-  <a href="{% url 'devis:creer' %}" class="btn-primary">
-    <i class="ti ti-plus"></i> Nouveau devis
+<div style="display:flex;align-items:center;margin-bottom:14px;gap:8px;">
+  
+  <!-- Recherche -->
+  <div style="position:relative;flex:1;min-width:0;">
+    <i class="ti ti-search" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#94A3B8;font-size:14px;"></i>
+    <input id="search-input" type="text" placeholder="Rechercher..."
+           style="width:100%;padding-left:35px !important;border:1.5px solid #E2E8F0;border-radius:10px;font-size:13px;outline:none;box-sizing:border-box;">
+  </div>
+
+  <!-- Filtre statut -->
+  <select id="filter-statut"
+          style="padding:8px 10px;border:1.5px solid #E2E8F0;border-radius:10px;font-size:13px;color:#0F172A;background:#fff;outline:none;flex-shrink:0;max-width:130px;">
+    <option value="">Tous</option>
+    <option value="brouillon">Brouillon</option>
+    <option value="envoye">Envoyé</option>
+    <option value="accepte">Accepté</option>
+    <option value="refuse">Refusé</option>
+    <option value="transforme">Transformé</option>
+  </select>
+
+  <!-- Boutons -->
+  <a href="{% url 'ia:chat' %}?sujet=devis"
+     style="display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#4F46E5,#7C3AED);
+            color:#fff;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:600;
+            text-decoration:none;white-space:nowrap;flex-shrink:0;">
+    <i class="ti ti-sparkles"></i>Créer par IA
+  </a>
+  <a href="{% url 'devis:creer' %}"
+     style="display:inline-flex;align-items:center;gap:5px;background:#fff;border:1.5px solid #E2E8F0;
+            color:#0F172A;padding:8px 12px;border-radius:10px;font-size:12px;font-weight:600;
+            text-decoration:none;white-space:nowrap;flex-shrink:0;">
+    <i class="ti ti-plus"></i> Nouveau manuel
   </a>
 </div>
 
+<!-- Table -->
 <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
   {% if devis %}
-  <table style="width:100%;border-collapse:collapse;">
+  <table id="devis-table" style="width:100%;border-collapse:collapse;">
     <thead style="background:#F8FAFC;">
       <tr>
         <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;">N°</th>
@@ -45,9 +74,13 @@
         <th style="padding:11px 18px;"></th>
       </tr>
     </thead>
-    <tbody>
+    <tbody id="devis-tbody">
       {% for d in devis %}
-      <tr style="border-top:1px solid #F8FAFC;">
+      <tr class="devis-row" 
+          data-numero="{{ d.numero|lower }}"
+          data-client="{{ d.client_nom|lower }}"
+          data-statut="{{ d.statut }}"
+          style="border-top:1px solid #F8FAFC;">
         <td style="padding:12px 18px;font-weight:600;color:#0F172A;">{{ d.numero }}</td>
         <td style="padding:12px 18px;">{{ d.client_nom }}</td>
         <td style="padding:12px 18px;font-weight:700;">{{ d.montant_total|floatformat:0 }} FCFA</td>
@@ -62,18 +95,138 @@
           </span>
         </td>
         <td style="padding:12px 18px;font-size:12px;color:#64748B;">{{ d.date_expiration|date:"d/m/Y" }}</td>
-        <td style="padding:12px 18px;text-align:right;">
+        <td style="padding:12px 18px;text-align:right;display:flex;align-items:center;justify-content:flex-end;gap:10px;">
           <a href="{% url 'devis:detail' d.pk %}" style="font-size:12px;color:#6366F1;font-weight:600;text-decoration:none;">Voir →</a>
+          <button class="btn-supprimer"
+                  data-id="{{ d.pk }}"
+                  data-numero="{{ d.numero }}"
+                  style="background:none;border:none;cursor:pointer;color:#EF4444;padding:4px;display:flex;align-items:center;">
+            <i class="ti ti-trash" style="font-size:16px;"></i>
+          </button>
         </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+
+  <!-- Message aucun résultat filtré -->
+  <div id="no-results" style="display:none;padding:40px;text-align:center;">
+    <i class="ti ti-search" style="font-size:32px;color:#E2E8F0;display:block;margin-bottom:8px;"></i>
+    <p style="font-size:13px;color:#94A3B8;">Aucun devis ne correspond à votre recherche.</p>
+  </div>
+
   {% else %}
   <div style="padding:60px;text-align:center;">
     <i class="ti ti-file-invoice" style="font-size:40px;color:#E2E8F0;display:block;margin-bottom:12px;"></i>
-    <p style="font-size:14px;color:#94A3B8;">Aucun devis créé.</p>
+    <p style="font-size:14px;color:#94A3B8;margin-bottom:12px;">Aucun devis créé.</p>
+    <a href="{% url 'ia:chat' %}?sujet=devis"
+       style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#4F46E5,#7C3AED);
+              color:#fff;padding:9px 18px;border-radius:10px;font-size:13px;font-weight:600;text-decoration:none;">
+      <i class="ti ti-sparkles"></i> Créer mon premier devis avec Songma
+    </a>
   </div>
   {% endif %}
 </div>
+
+{% csrf_token %}
+
+<!-- Modal confirmation suppression -->
+<div id="confirmOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:998;"></div>
+<div id="confirmModal" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+     background:#fff;border-radius:16px;padding:28px;width:380px;max-width:90vw;z-index:999;
+     box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+  <div style="width:48px;height:48px;background:#FEE2E2;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;">
+    <i class="ti ti-trash" style="font-size:22px;color:#EF4444;"></i>
+  </div>
+  <h3 id="confirmTitle" style="font-size:16px;font-weight:700;color:#0F172A;margin:0 0 8px;"></h3>
+  <p id="confirmMessage" style="font-size:13px;color:#64748B;margin:0 0 24px;line-height:1.6;"></p>
+  <div style="display:flex;gap:10px;">
+    <button id="confirmCancel"
+            style="flex:1;padding:10px;border-radius:10px;border:1.5px solid #E2E8F0;background:#fff;
+                   font-size:13px;font-weight:600;color:#64748B;cursor:pointer;">
+      Annuler
+    </button>
+    <button id="confirmDelete"
+            style="flex:1;padding:10px;border-radius:10px;border:none;background:#EF4444;
+                   font-size:13px;font-weight:600;color:#fff;cursor:pointer;">
+      Supprimer
+    </button>
+  </div>
+</div>
+
+<script>
+// ── Recherche + filtre temps réel ───────────────────────
+function filtrer() {
+  const q      = document.getElementById('search-input').value.toLowerCase().trim();
+  const statut = document.getElementById('filter-statut').value;
+  const rows   = document.querySelectorAll('.devis-row');
+  let visible  = 0;
+
+  rows.forEach(row => {
+    const matchQ      = !q || row.dataset.numero.includes(q) || row.dataset.client.includes(q);
+    const matchStatut = !statut || row.dataset.statut === statut;
+    const show        = matchQ && matchStatut;
+    row.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+
+  document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
+}
+
+document.getElementById('search-input').addEventListener('input', filtrer);
+document.getElementById('filter-statut').addEventListener('change', filtrer);
+
+// ── Suppression avec confirmation ───────────────────────
+function showConfirm(title, message, onConfirm) {
+  const modal   = document.getElementById('confirmModal');
+  const overlay = document.getElementById('confirmOverlay');
+
+  document.getElementById('confirmTitle').textContent   = title;
+  document.getElementById('confirmMessage').textContent = message;
+  modal.style.display   = 'block';
+  overlay.style.display = 'block';
+
+  const btnDelete = document.getElementById('confirmDelete');
+  const btnCancel = document.getElementById('confirmCancel');
+
+  // Cloner pour supprimer anciens listeners
+  const newDelete = btnDelete.cloneNode(true);
+  const newCancel = btnCancel.cloneNode(true);
+  btnDelete.parentNode.replaceChild(newDelete, btnDelete);
+  btnCancel.parentNode.replaceChild(newCancel, btnCancel);
+
+  newCancel.addEventListener('click', fermerConfirm);
+  overlay.addEventListener('click', fermerConfirm);
+  newDelete.addEventListener('click', () => { fermerConfirm(); onConfirm(); });
+}
+
+function fermerConfirm() {
+  document.getElementById('confirmModal').style.display   = 'none';
+  document.getElementById('confirmOverlay').style.display = 'none';
+}
+
+document.querySelectorAll('.btn-supprimer').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const id     = this.dataset.id;
+    const numero = this.dataset.numero;
+    showConfirm(
+      `Supprimer ${numero} ?`,
+      `Ce devis sera définitivement supprimé. Cette action est irréversible.`,
+      () => {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = "{% url 'devis:supprimer' 0 %}".replace('0', id);
+        const csrf  = document.createElement('input');
+        csrf.type   = 'hidden';
+        csrf.name   = 'csrfmiddlewaretoken';
+        csrf.value  = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        form.appendChild(csrf);
+        document.body.appendChild(form);
+        form.submit();
+      }
+    );
+  });
+});
+</script>
+
 {% endblock %}

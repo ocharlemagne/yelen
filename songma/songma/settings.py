@@ -151,3 +151,9 @@ DEFAULT_FROM_EMAIL = os.getenv('EMAIL_HOST_USER')
 CHARIOW_API_URL = "https://api.chariow.com/v1"
 CHARIOW_API_KEY = "sk_x5fjjtm5_ad35f27e7bfad7f5c8fa87213a832b60"
 
+# settings.py
+# Configuration YengaPay
+YENGAPAY_API_KEY = "0YZL4DVe0BbrODKh5vyqRYRH4okwzvwd"
+YENGAPAY_ORGANIZATION_ID = "10943330"
+YENGAPAY_PROJECT_ID = "20196" 
+

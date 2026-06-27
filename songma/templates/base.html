@@ -260,13 +260,17 @@
     <a href="{% url 'chariow:configuration' %}" class="nav-link {% if request.resolver_match.app_name == 'chariow' %}active{% endif %}">
         <i class="ti ti-shopping-cart" style="font-size:16px;" aria-hidden="true"></i> Chariow
     </a>
+    <a href="{% url 'social:index' %}"
+      class="nav-link {% if request.resolver_match.app_name == 'social' %}active{% endif %}">
+      <i class="ti ti-headset" style="font-size:16px;" aria-hidden="true"></i> Support
+    </a>
     <a href="{% url 'ia:chat' %}" class="nav-link {% if request.resolver_match.app_name == 'ia' %}active{% endif %}">
       <i class="ti ti-sparkles" style="font-size:16px;" aria-hidden="true"></i> Copilote IA
     </a>
   </nav>
 
   <!-- Footer sidebar -->
-<div style="padding:16px 20px; border-top:1px solid #F1F5F9;">
+{% comment %} <div style="padding:16px 20px; border-top:1px solid #F1F5F9;">
   <div style="display:flex; align-items:center; gap:10px;">
     
     <!-- Initiales dynamiques -->
@@ -290,7 +294,279 @@
     </a>
 
   </div>
+</div> {% endcomment %}
+
+<!-- Dans base.html, remplacer la section footer sidebar -->
+
+<div style="padding:16px 20px; border-top:1px solid #F1F5F9;">
+  <div style="display:flex; align-items:center; gap:10px;">
+    
+    <!-- Initiales dynamiques -->
+    <div style="width:38px; height:38px; background:linear-gradient(135deg, #4F46E5, #7C3AED); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; color:#fff; flex-shrink:0;">
+      {{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}
+    </div>
+
+    <div style="flex:1; min-width:0;">
+      <!-- Nom complet avec lien - avec indicateur cliquable -->
+      <button onclick="document.getElementById('userModal').style.display='flex'" 
+              style="color:#0F172A; font-size:13px; font-weight:600; margin:0; border:none; background:none; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0; text-align:left; width:100%; display:flex; align-items:center; gap:4px;"
+              title="Cliquez pour gérer votre profil">
+        {{ request.user.first_name }} {{ request.user.last_name }}
+        <i class="ti ti-edit" style="font-size:10px; color:#94A3B8; flex-shrink:0;" aria-hidden="true"></i>
+      </button>
+      
+      <!-- Statut premium avec numéro de téléphone -->
+      <div style="display:flex; align-items:center; gap:6px; margin-top:2px; flex-wrap:wrap;">
+        {% if request.user.profil.est_premium %}
+          <span style="background:#DCFCE7; color:#166534; font-size:9px; font-weight:700; padding:2px 8px; border-radius:10px; display:inline-flex; align-items:center; gap:3px;">
+            <i class="ti ti-crown" style="font-size:10px;"></i> PREMIUM
+          </span>
+          {% if request.user.profil.date_expiration_premium %}
+          <span style="font-size:8px; color:#94A3B8;">
+            expire le {{ request.user.profil.date_expiration_premium|date:"d/m/Y" }}
+          </span>
+          {% endif %}
+        {% else %}
+          <span style="background:#F1F5F9; color:#64748B; font-size:9px; font-weight:600; padding:2px 8px; border-radius:10px;">
+            GRATUIT
+          </span>
+        {% endif %}
+        
+        <!-- Affichage du numéro de téléphone -->
+        {% if request.user.username %}
+        <span style="font-size:9px; color:#94A3B8; display:flex; align-items:center; gap:3px; border-left:1px solid #E2E8F0; padding-left:6px;">
+          <i class="ti ti-phone" style="font-size:9px;"></i>
+          {{ request.user.username }}
+        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Bouton déconnexion -->
+    <a href="{% url 'accounts:deconnexion' %}"
+       title="Se déconnecter"
+       style="width:30px; height:30px; border-radius:8px; background:#FEF2F2; display:flex; align-items:center; justify-content:center; flex-shrink:0; text-decoration:none;">
+      <i class="ti ti-logout" style="font-size:15px; color:#EF4444;" aria-hidden="true"></i>
+    </a>
+
+  </div>
 </div>
+
+{% comment %} <div style="padding:16px 20px; border-top:1px solid #F1F5F9;">
+  <div style="display:flex; align-items:center; gap:10px;">
+    
+    <!-- Initiales dynamiques -->
+    <div style="width:38px; height:38px; background:linear-gradient(135deg, #4F46E5, #7C3AED); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; color:#fff; flex-shrink:0;">
+      {{ request.user.first_name|first|upper }}{{ request.user.last_name|first|upper }}
+    </div>
+
+    <div style="flex:1; min-width:0;">
+      <!-- Nom complet avec lien -->
+      <button onclick="document.getElementById('userModal').style.display='flex'" 
+              style="color:#0F172A; font-size:13px; font-weight:600; margin:0; border:none; background:none; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0; text-align:left; width:100%;">
+        {{ request.user.first_name }} {{ request.user.last_name }}
+      </button>
+      
+      <!-- Statut premium -->
+      <div style="display:flex; align-items:center; gap:6px; margin-top:2px;">
+        {% if request.user.profil.est_premium %}
+          <span style="background:#DCFCE7; color:#166534; font-size:9px; font-weight:700; padding:2px 8px; border-radius:10px; display:inline-flex; align-items:center; gap:3px;">
+            <i class="ti ti-crown" style="font-size:10px;"></i> PREMIUM
+          </span>
+          {% if request.user.profil.date_expiration_premium %}
+          <span style="font-size:8px; color:#94A3B8;">
+            expire le {{ request.user.profil.date_expiration_premium|date:"d/m/Y" }}
+          </span>
+          {% endif %}
+        {% else %}
+          <span style="background:#F1F5F9; color:#64748B; font-size:9px; font-weight:600; padding:2px 8px; border-radius:10px;">
+            GRATUIT
+          </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Bouton déconnexion -->
+    <a href="{% url 'accounts:deconnexion' %}"
+       title="Se déconnecter"
+       style="width:30px; height:30px; border-radius:8px; background:#FEF2F2; display:flex; align-items:center; justify-content:center; flex-shrink:0; text-decoration:none;">
+      <i class="ti ti-logout" style="font-size:15px; color:#EF4444;" aria-hidden="true"></i>
+    </a>
+
+  </div>
+</div> {% endcomment %}
+
+<!-- Modal Profil Utilisateur -->
+<div id="userModal" style="display:none; position:fixed; inset:0; z-index:100; background:rgba(15,23,42,0.5); align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; padding:32px; max-width:480px; width:90%; max-height:90vh; overflow-y:auto; position:relative;">
+    
+    <!-- Entête modal -->
+    <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:20px;">
+      <div>
+        <h3 style="font-size:18px; font-weight:700; color:#0F172A; margin:0;">Mon profil</h3>
+        <p style="font-size:13px; color:#94A3B8; margin:4px 0 0 0;">Gérez vos informations personnelles</p>
+      </div>
+      <button onclick="document.getElementById('userModal').style.display='none'" 
+              style="background:#F1F5F9; border:none; border-radius:8px; width:32px; height:32px; font-size:18px; cursor:pointer; color:#64748B; display:flex; align-items:center; justify-content:center;">
+        ×
+      </button>
+    </div>
+
+    <!-- Informations utilisateur -->
+    <div style="margin-bottom:20px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+        <div>
+          <label style="font-size:11px; font-weight:600; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:0.5px;">Prénom</label>
+          <p style="font-size:14px; font-weight:500; color:#0F172A; margin:4px 0 0 0;">{{ request.user.first_name }}</p>
+        </div>
+        <div>
+          <label style="font-size:11px; font-weight:600; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:0.5px;">Nom</label>
+          <p style="font-size:14px; font-weight:500; color:#0F172A; margin:4px 0 0 0;">{{ request.user.last_name }}</p>
+        </div>
+      </div>
+      {% if request.user.email %}
+      <div>
+        <label style="font-size:11px; font-weight:600; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:0.5px;">Email</label>
+        <p style="font-size:14px; font-weight:500; color:#0F172A; margin:4px 0 0 0;">{{ request.user.email }}</p>
+      </div>
+      {% endif %}
+      <div>
+        <label style="font-size:11px; font-weight:600; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:0.5px;">Username</label>
+        <p style="font-size:14px; font-weight:500; color:#0F172A; margin:4px 0 0 0;">{{ request.user.username }}</p>
+      </div>
+    </div>
+
+    <!-- Statut Premium -->
+    <div style="background:#F8FAFC; border-radius:12px; padding:16px; margin-bottom:20px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <p style="font-size:13px; font-weight:600; color:#0F172A; margin:0;">Statut du compte</p>
+          <p style="font-size:12px; color:#64748B; margin:2px 0 0 0;">
+            {% if request.user.profil.est_premium %}
+              Compte Premium - Actif
+              {% if request.user.profil.date_expiration_premium %}
+              (expire le {{ request.user.profil.date_expiration_premium|date:"d/m/Y" }})
+              {% endif %}
+            {% else %}
+              Compte Gratuit
+            {% endif %}
+          </p>
+        </div>
+        <div>
+          {% if request.user.profil.est_premium %}
+          <span style="background:#DCFCE7; color:#166534; font-size:11px; font-weight:600; padding:4px 12px; border-radius:20px;">
+            <i class="ti ti-crown" style="font-size:12px;"></i> Premium
+          </span>
+          {% else %}
+          <span style="background:#F1F5F9; color:#64748B; font-size:11px; font-weight:600; padding:4px 12px; border-radius:20px;">
+            Gratuit
+          </span>
+          {% endif %}
+        </div>
+      </div>
+      
+      <!-- Avantages Premium -->
+      <div style="margin-top:12px; padding-top:12px; border-top:1px solid #E2E8F0;">
+        <p style="font-size:11px; font-weight:600; color:#94A3B8; margin:0 0 8px 0; text-transform:uppercase; letter-spacing:0.5px;">Avantages Premium</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:12px; color:#64748B;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <i class="ti ti-check" style="color:#10B981; font-size:14px;"></i> Multi-boutiques
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <i class="ti ti-check" style="color:#10B981; font-size:14px;"></i> Clients illimités
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <i class="ti ti-check" style="color:#10B981; font-size:14px;"></i> Rapports avancés
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <i class="ti ti-check" style="color:#10B981; font-size:14px;"></i> Support prioritaire
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bouton Passer Premium -->
+      {% if not request.user.profil.est_premium %}
+      <button onclick="document.getElementById('paymentModal').style.display='flex'" 
+              class="btn-primary" style="width:100%; justify-content:center; margin-top:12px; padding:10px;">
+        <i class="ti ti-crown"></i> Passer en Premium - 10 000 FCFA/mois
+      </button>
+      {% endif %}
+    </div>
+
+    <!-- Boutons -->
+    <div style="display:flex; gap:10px;">
+      <button onclick="document.getElementById('userModal').style.display='none'" 
+              class="btn-ghost" style="flex:1; justify-content:center; padding:10px;">
+        Fermer
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<div id="paymentModal" style="display:none; position:fixed; inset:0; z-index:101; background:rgba(15,23,42,0.5); align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; padding:32px; max-width:440px; width:90%; position:relative;">
+    
+    <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:20px;">
+      <div>
+        <h3 style="font-size:18px; font-weight:700; color:#0F172A; margin:0;">Passer en Premium</h3>
+        <p style="font-size:13px; color:#94A3B8; margin:4px 0 0 0;">Paiement sécurisé via YengaPay</p>
+      </div>
+      <button onclick="document.getElementById('paymentModal').style.display='none'" 
+              style="background:#F1F5F9; border:none; border-radius:8px; width:32px; height:32px; font-size:18px; cursor:pointer; color:#64748B; display:flex; align-items:center; justify-content:center;">
+        ×
+      </button>
+    </div>
+
+    <div style="text-align:center; padding:16px 0;">
+      <div style="width:64px; height:64px; background:#EEF2FF; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;">
+        <i class="ti ti-crown" style="font-size:32px; color:#6366F1;"></i>
+      </div>
+      <p style="font-size:14px; font-weight:600; color:#0F172A; margin:0;">Abonnement Premium</p>
+      <p style="font-size:24px; font-weight:700; color:#0F172A; margin:4px 0 0 0;">10 000 FCFA <span style="font-size:14px; font-weight:400; color:#94A3B8;">/ mois</span></p>
+      <p style="font-size:12px; color:#94A3B8; margin:8px 0 0 0;">
+        <i class="ti ti-check-circle" style="color:#10B981;"></i> Paiement sécurisé
+      </p>
+    </div>
+
+    <form method="post" action="{% url 'accounts:paiement_premium' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-primary" style="width:100%; justify-content:center; padding:12px;">
+        <i class="ti ti-lock"></i> Payer 10 000 FCFA
+      </button>
+    </form>
+
+    <p style="text-align:center; font-size:11px; color:#94A3B8; margin-top:12px;">
+      Vous serez redirigé vers YengaPay pour finaliser le paiement
+    </p>
+  </div>
+</div>
+
+<script>
+// Ouvrir automatiquement le modal si paramètre dans l'URL
+document.addEventListener('DOMContentLoaded', function() {
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('show_premium') === 'true') {
+    document.getElementById('userModal').style.display = 'flex';
+    setTimeout(() => {
+      document.getElementById('paymentModal').style.display = 'flex';
+    }, 300);
+  }
+});
+
+// Fermer le modal en cliquant en dehors
+document.getElementById('userModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    this.style.display = 'none';
+  }
+});
+
+document.getElementById('paymentModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    this.style.display = 'none';
+  }
+});
+</script>
 </aside>
 
 <!-- Main -->

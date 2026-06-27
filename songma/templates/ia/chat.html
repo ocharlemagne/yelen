@@ -43,6 +43,11 @@
       style="background:#FEF3C7;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:500;color:#92400E;cursor:pointer;font-family:'Inter',sans-serif;">
       <i class="ti ti-brand-instagram" style="font-size:12px;"></i> Posts réseaux sociaux
     </button>
+      <!-- Remplacez le bouton suggestion devis par celui-ci -->
+    <button onclick="preRemplir('Crée un devis pour [nom du client], [produit] x[quantité]')"
+      style="background:#EEF2FF;border:none;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:500;color:#4F46E5;cursor:pointer;font-family:'Inter',sans-serif;">
+      <i class="ti ti-file-invoice" style="font-size:12px;"></i> Créer un devis
+    </button>
   </div>
 
   <!-- Preview image sélectionnée -->
@@ -165,7 +170,7 @@ async function envoyerMessage() {
   if (!message && !imageBase64) return;
 
   input.value = '';
-  document.getElementById('suggestions').style.display = 'none';
+  //document.getElementById('suggestions').style.display = 'none';
 
   // Afficher message utilisateur
   if (imageBase64) {
@@ -196,6 +201,35 @@ async function envoyerMessage() {
     const reponse = data.reponse || data.error || 'Erreur inconnue';
     ajouterMessage(reponse, false);
 
+    if (data.devis_url) {
+        const div = document.createElement('div');
+        div.style.cssText = 'display:flex;gap:10px;align-items:flex-start;';
+        div.innerHTML = `
+            <div style="width:34px;flex-shrink:0;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+                <a href="${data.devis_url}"
+                  style="display:inline-flex;align-items:center;gap:6px;background:#4F46E5;
+                          color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;
+                          font-weight:600;text-decoration:none;">
+                    <i class="ti ti-file-invoice"></i> Voir le devis
+                </a>
+                <a href="${data.devis_pdf}"
+                  style="display:inline-flex;align-items:center;gap:6px;background:#EF4444;
+                          color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;
+                          font-weight:600;text-decoration:none;">
+                    <i class="ti ti-file-type-pdf"></i> Télécharger PDF
+                </a>
+                <a href="${data.devis_word}"
+                  style="display:inline-flex;align-items:center;gap:6px;background:#1D4ED8;
+                          color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;
+                          font-weight:600;text-decoration:none;">
+                    <i class="ti ti-file-type-doc"></i> Télécharger Word
+                </a>
+            </div>`;
+        chatMessages.appendChild(div);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
     // Mettre à jour l'historique
     historique.push({role: 'user', content: message || 'Image envoyée'});
     historique.push({role: 'assistant', content: reponse});
@@ -210,6 +244,27 @@ async function envoyerMessage() {
 
   // Réinitialiser image
   supprimerImage();
+}
+
+function afficherActions(actions) {
+    const div = document.createElement('div');
+    div.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-left:44px;';
+    
+    actions.forEach(action => {
+        const btn = document.createElement('a');
+        btn.href = action.url;
+        btn.target = '_blank';
+        btn.textContent = action.label;
+        btn.style.cssText = `
+            padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;
+            text-decoration:none;background:#EEF2FF;color:#4F46E5;
+            border:1px solid #C7D2FE;display:inline-flex;align-items:center;gap:5px;
+        `;
+        div.appendChild(btn);
+    });
+
+    document.getElementById('chat-messages').appendChild(div);
+    document.getElementById('chat-messages').scrollTop = 999999;
 }
 
 function envoyerSuggestion(texte) {
@@ -328,6 +383,14 @@ async function transcrireAudio(audioBlob) {
         document.getElementById('chat-input').value = initial;
     }
 });
+function preRemplir(texte) {
+    const input = document.getElementById('chat-input');
+    input.value = texte;
+    input.focus();
+    // Placer le curseur au début pour que l'utilisateur 
+    // remplace [nom du client] directement
+    input.setSelectionRange(0, 0);
+}
 </script>
 
 <style>

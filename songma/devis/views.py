@@ -439,6 +439,133 @@ def exporter_pdf(request, pk):
     doc.build(elements)
     return response
 
+@login_required
+def exporter_word(request, pk):
+    from django.http import HttpResponse
+    from docx import Document
+    from docx.shared import Pt, Cm, RGBColor
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.enum.table import WD_ALIGN_VERTICAL
+
+    boutique = Boutique.objects.filter(proprietaire=request.user).first()
+    devis = get_object_or_404(Devis, pk=pk, boutique=boutique)
+
+    doc = Document()
+
+    # Marges
+    for section in doc.sections:
+        section.top_margin    = Cm(2)
+        section.bottom_margin = Cm(2)
+        section.left_margin   = Cm(2.5)
+        section.right_margin  = Cm(2.5)
+
+    # ── Titre ──────────────────────────────────────────────
+    titre = doc.add_heading('', level=0)
+    run = titre.add_run(f'DEVIS {devis.numero}')
+    run.font.color.rgb = RGBColor(0x4F, 0x46, 0xE5)
+    run.font.size = Pt(22)
+    titre.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    doc.add_paragraph()
+
+    # ── Infos boutique + client côte à côte ───────────────
+    table_header = doc.add_table(rows=1, cols=2)
+    table_header.style = 'Table Grid'
+
+    # Colonne boutique
+    cell_boutique = table_header.cell(0, 0)
+    cell_boutique.text = ''
+    p = cell_boutique.paragraphs[0]
+    p.add_run(f'{boutique.nom}\n').bold = True
+    p.add_run(f'{boutique.ville or ""} {boutique.pays}\n')
+    p.add_run(f'Tel : {boutique.telephone or ""}')
+
+    # Colonne client
+    cell_client = table_header.cell(0, 1)
+    cell_client.text = ''
+    p2 = cell_client.paragraphs[0]
+    p2.add_run('Client :\n').bold = True
+    p2.add_run(f'{devis.client_nom}\n')
+    p2.add_run(f'Tel : {devis.client_telephone}\n')
+    if devis.client_email:
+        p2.add_run(f'Email : {devis.client_email}')
+
+    doc.add_paragraph()
+
+    # ── Infos devis ────────────────────────────────────────
+    infos = doc.add_paragraph()
+    infos.add_run('Date : ').bold = True
+    infos.add_run(f"{devis.date_creation.strftime('%d/%m/%Y')}    ")
+    infos.add_run('Expiration : ').bold = True
+    infos.add_run(f"{devis.date_expiration.strftime('%d/%m/%Y')}    ")
+    infos.add_run('Statut : ').bold = True
+    infos.add_run(devis.get_statut_display())
+
+    doc.add_paragraph()
+
+    # ── Tableau des produits ───────────────────────────────
+    lignes = devis.lignes.all()
+    table = doc.add_table(rows=1 + len(lignes) + 1, cols=4)
+    table.style = 'Table Grid'
+
+    # En-tête
+    headers = ['Produit', 'Quantité', 'Prix unitaire', 'Total']
+    for i, h in enumerate(headers):
+        cell = table.cell(0, i)
+        cell.text = h
+        cell.paragraphs[0].runs[0].bold = True
+        cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    # Lignes produits
+    for row_idx, ligne in enumerate(lignes, start=1):
+        table.cell(row_idx, 0).text = ligne.nom_produit
+        table.cell(row_idx, 1).text = str(int(ligne.quantite))
+        table.cell(row_idx, 2).text = f"{int(ligne.prix_unitaire):,} FCFA"
+        table.cell(row_idx, 3).text = f"{int(ligne.sous_total):,} FCFA"
+        for col in range(4):
+            table.cell(row_idx, col).paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    # Ligne total
+    total_row = len(lignes) + 1
+    table.cell(total_row, 0).merge(table.cell(total_row, 2))
+    cell_total_label = table.cell(total_row, 0)
+    cell_total_label.text = 'TOTAL'
+    cell_total_label.paragraphs[0].runs[0].bold = True
+    cell_total_label.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
+
+    cell_total = table.cell(total_row, 3)
+    cell_total.text = f"{int(devis.montant_total):,} FCFA"
+    cell_total.paragraphs[0].runs[0].bold = True
+    cell_total.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    doc.add_paragraph()
+
+    # ── Note et conditions ─────────────────────────────────
+    if devis.note:
+        p = doc.add_paragraph()
+        p.add_run('Note : ').bold = True
+        p.add_run(devis.note)
+
+    if devis.conditions:
+        p = doc.add_paragraph()
+        p.add_run('Conditions : ').bold = True
+        p.add_run(devis.conditions)
+
+    doc.add_paragraph()
+
+    # ── Pied de page ───────────────────────────────────────
+    pied = doc.add_paragraph('Document généré par Songma — Votre copilote PME')
+    pied.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    pied.runs[0].font.color.rgb = RGBColor(0x94, 0xA3, 0xB8)
+    pied.runs[0].font.size = Pt(9)
+
+    # ── Réponse HTTP ───────────────────────────────────────
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    )
+    response['Content-Disposition'] = f'attachment; filename="devis_{devis.numero}.docx"'
+    doc.save(response)
+    return response
 
 @login_required
 def imprimer_devis(request, pk):

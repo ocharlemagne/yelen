@@ -5,15 +5,16 @@
 
 {% block content %}
 
-<!-- Boutons topbar actions -->
-{% comment %} {% block page_actions %}
-<div style="display:flex;gap:8px;">
-  <a href="{% url 'clients:liste' %}" style="background:#EEF2FF;border-radius:9px;padding:8px 14px;display:flex;align-items:center;gap:7px;text-decoration:none;">
-    <i class="ti ti-sparkles" style="font-size:15px;color:#6366F1;" aria-hidden="true"></i>
-    <span style="font-size:13px;font-weight:600;color:#4F46E5;">Conseil IA</span>
+<div style="display:flex; justify-content:flex-end; gap:10px; margin-bottom:16px;">
+  <a href="{% url 'ia:chat' %}" 
+     style="background:linear-gradient(135deg, #6366F1, #7C3AED); color:#fff; padding:8px 18px; border-radius:10px; font-size:13px; font-weight:600; text-decoration:none; display:flex; align-items:center; gap:7px;">
+    <i class="ti ti-sparkles" style="font-size:16px;"></i> Copilote IA
   </a>
+  <button onclick="document.getElementById('userModal').style.display='flex'" 
+          style="background:#F8FAFC; border:1px solid #E2E8F0; color:#1E293B; padding:8px 18px; border-radius:10px; font-size:13px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:7px;">
+    <i class="ti ti-user" style="font-size:16px;"></i> Mon profil
+  </button>
 </div>
-{% endblock %} {% endcomment %}
 
 <!-- STATS -->
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
@@ -205,5 +206,91 @@
   {% endif %}
 </div>
 
+<!-- Modal Profil Utilisateur -->
+<div id="userModal" style="display:none; position:fixed; inset:0; z-index:100; background:rgba(15,23,42,0.5); align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; padding:32px; max-width:480px; width:90%; max-height:90vh; overflow-y:auto; position:relative;">
+    
+    <div style="display:flex; justify-content:space-between; align-items:start; margin-bottom:20px;">
+      <div>
+        <h3 style="font-size:18px; font-weight:700; color:#0F172A; margin:0;">Mon profil</h3>
+        <p style="font-size:13px; color:#94A3B8; margin:4px 0 0 0;">Gérez vos informations personnelles</p>
+      </div>
+      <button onclick="document.getElementById('userModal').style.display='none'" 
+              style="background:#F1F5F9; border:none; border-radius:8px; width:32px; height:32px; font-size:18px; cursor:pointer; color:#64748B; display:flex; align-items:center; justify-content:center;">
+        ×
+      </button>
+    </div>
+
+    <form method="post" action="{% url 'accounts:profil' %}">
+      {% csrf_token %}
+      
+      <div style="margin-bottom:16px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+          <div>
+            <label style="font-size:11px; font-weight:600; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:0.5px;">Prénom</label>
+            <input type="text" name="first_name" value="{{ request.user.first_name }}" 
+                   style="width:100%; padding:8px 10px; border:1.5px solid #E2E8F0; border-radius:8px; font-size:14px;">
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:600; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:0.5px;">Nom</label>
+            <input type="text" name="last_name" value="{{ request.user.last_name }}" 
+                   style="width:100%; padding:8px 10px; border:1.5px solid #E2E8F0; border-radius:8px; font-size:14px;">
+          </div>
+        </div>
+        
+        <div style="margin-bottom:12px;">
+          <label style="font-size:11px; font-weight:600; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:0.5px;">Email</label>
+          <input type="email" name="email" value="{{ request.user.email }}" 
+                 style="width:100%; padding:8px 10px; border:1.5px solid #E2E8F0; border-radius:8px; font-size:14px;">
+        </div>
+        
+        <div>
+          <label style="font-size:11px; font-weight:600; color:#94A3B8; display:block; text-transform:uppercase; letter-spacing:0.5px;">Numéro de téléphone</label>
+          <input type="text" name="username" value="{{ request.user.username }}" 
+                 placeholder="77 123 45 67"
+                 style="width:100%; padding:8px 10px; border:1.5px solid #E2E8F0; border-radius:8px; font-size:14px;">
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary" style="width:100%; justify-content:center; padding:10px;">
+        <i class="ti ti-save"></i> Mettre à jour
+      </button>
+    </form>
+
+    <!-- Statut Premium -->
+    <div style="margin-top:16px; padding-top:16px; border-top:1px solid #F1F5F9;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <p style="font-size:12px; font-weight:600; color:#0F172A; margin:0;">Statut du compte</p>
+          <p style="font-size:11px; color:#64748B; margin:2px 0 0 0;">
+            {% if request.user.profil.est_premium %}
+              Premium - Actif
+              {% if request.user.profil.date_expiration_premium %}
+              (expire le {{ request.user.profil.date_expiration_premium|date:"d/m/Y" }})
+              {% endif %}
+            {% else %}
+              Gratuit
+            {% endif %}
+          </p>
+        </div>
+        {% if not request.user.profil.est_premium %}
+        <button onclick="document.getElementById('userModal').style.display='none'; document.getElementById('paymentModal').style.display='flex';" 
+                class="btn-primary" style="padding:6px 14px; font-size:12px;">
+          <i class="ti ti-crown"></i> Passer Premium
+        </button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Fermer le modal en cliquant en dehors
+document.getElementById('userModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    this.style.display = 'none';
+  }
+});
+</script>
 {% endblock %}
 

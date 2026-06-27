@@ -9,6 +9,13 @@ from clients.models import Boutique
 import json
 
 @login_required
+def index(request):
+    boutique = Boutique.objects.filter(proprietaire=request.user).first()
+    if not boutique:
+        return redirect('boutiques:creer')
+    return render(request, 'social/index.html', {'boutique': boutique})
+
+@login_required
 def liste_posts(request):
     boutique = Boutique.objects.filter(proprietaire=request.user).first()
     if not boutique:

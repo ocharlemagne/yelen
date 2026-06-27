@@ -79,8 +79,49 @@ def construire_graphe():
 copilote_graph = construire_graphe()
 
 
+# def obtenir_contexte(boutique):
+#     """Construit le contexte complet de la boutique active"""
+#     from clients.models import Client, Vente, Produit
+#     from django.db.models import Sum
+#     from django.utils import timezone
+
+#     clients  = Client.objects.filter(boutique=boutique)
+#     ventes   = Vente.objects.filter(boutique=boutique, statut='paye')
+#     produits = Produit.objects.filter(boutique=boutique)
+
+#     total_mois = ventes.filter(
+#         date__month=timezone.now().month
+#     ).aggregate(t=Sum('montant_total'))['t'] or 0
+
+#     top_clients = clients.filter(segment='vip')[:3]
+#     ruptures    = produits.filter(stock_actuel__lte=0)[:3]
+
+#     return f"""
+# Boutique : {boutique.nom} ({boutique.get_type_activite_display()})
+# Localisation : {boutique.ville or ''} {boutique.pays}
+
+# CLIENTS :
+# - Total : {clients.count()}
+# - VIP : {clients.filter(segment='vip').count()}
+# - Fidèles : {clients.filter(segment='fidele').count()}
+# - Nouveaux : {clients.filter(segment='nouveau').count()}
+# - Inactifs (à relancer) : {clients.filter(segment='inactif').count()}
+
+# VENTES :
+# - Total encaissé ce mois : {int(total_mois):,} FCFA
+# - Nombre total de ventes : {ventes.count()}
+# - Ventes en crédit non payées : {Vente.objects.filter(boutique=boutique, statut='credit').count()}
+
+# STOCK :
+# - Total produits : {produits.count()}
+# - Produits en rupture : {ruptures.count()}
+# {chr(10).join([f"  ⚠ {p.nom}" for p in ruptures])}
+
+# TOP CLIENTS VIP :
+# {chr(10).join([f"  - {c.nom_complet()} : {int(c.total_depense()):,} FCFA" for c in top_clients]) or '  Aucun client VIP'}
+# """
+
 def obtenir_contexte(boutique):
-    """Construit le contexte complet de la boutique active"""
     from clients.models import Client, Vente, Produit
     from django.db.models import Sum
     from django.utils import timezone
@@ -93,34 +134,60 @@ def obtenir_contexte(boutique):
         date__month=timezone.now().month
     ).aggregate(t=Sum('montant_total'))['t'] or 0
 
-    top_clients = clients.filter(segment='vip')[:3]
-    ruptures    = produits.filter(stock_actuel__lte=0)[:3]
+    ruptures = produits.filter(stock_actuel__lte=0)[:5]
+
+    # ── Listes détaillées ──────────────────────────────────────
+    def ligne_client(c):
+        return (
+            f"  - {c.nom_complet()} | Tél: {c.telephone or 'N/A'} "
+            f"| Segment: {c.segment} "
+            f"| Total dépensé: {int(c.total_depense()):,} FCFA "
+            f"| Dernière visite: {c.derniere_visite or 'inconnue'}"
+        )
+
+    tous_les_clients = "\n".join([ligne_client(c) for c in clients[:100]])
+
+    # Ventes récentes (30 derniers jours)
+    depuis_30j = timezone.now() - timezone.timedelta(days=30)
+    ventes_recentes = Vente.objects.filter(
+        boutique=boutique, date__gte=depuis_30j
+    ).select_related('client').order_by('-date')[:20]
+
+    lignes_ventes = "\n".join([
+        f"  - {v.date.strftime('%d/%m/%Y')} | {v.client.nom_complet() if v.client else 'Anonyme'} "
+        f"| {int(v.montant_total):,} FCFA | {v.statut}"
+        for v in ventes_recentes
+    ])
+
+    # Produits avec stock
+    lignes_produits = "\n".join([
+        f"  - {p.nom} | Prix: {int(p.prix_vente):,} FCFA | Stock: {p.stock_actuel}"
+        for p in produits[:50]
+    ])
 
     return f"""
 Boutique : {boutique.nom} ({boutique.get_type_activite_display()})
 Localisation : {boutique.ville or ''} {boutique.pays}
 
-CLIENTS :
-- Total : {clients.count()}
+RÉSUMÉ :
+- Total clients : {clients.count()}
 - VIP : {clients.filter(segment='vip').count()}
 - Fidèles : {clients.filter(segment='fidele').count()}
 - Nouveaux : {clients.filter(segment='nouveau').count()}
-- Inactifs (à relancer) : {clients.filter(segment='inactif').count()}
-
-VENTES :
-- Total encaissé ce mois : {int(total_mois):,} FCFA
-- Nombre total de ventes : {ventes.count()}
-- Ventes en crédit non payées : {Vente.objects.filter(boutique=boutique, statut='credit').count()}
-
-STOCK :
-- Total produits : {produits.count()}
+- Inactifs : {clients.filter(segment='inactif').count()}
+- Ventes encaissées ce mois : {int(total_mois):,} FCFA
+- Crédits non payés : {Vente.objects.filter(boutique=boutique, statut='credit').count()}
 - Produits en rupture : {ruptures.count()}
-{chr(10).join([f"  ⚠ {p.nom}" for p in ruptures])}
 
-TOP CLIENTS VIP :
-{chr(10).join([f"  - {c.nom_complet()} : {int(c.total_depense()):,} FCFA" for c in top_clients]) or '  Aucun client VIP'}
+LISTE COMPLÈTE DES CLIENTS :
+{tous_les_clients or '  Aucun client'}
+
+VENTES DES 30 DERNIERS JOURS :
+{lignes_ventes or '  Aucune vente'}
+
+CATALOGUE PRODUITS :
+{lignes_produits or '  Aucun produit'}
 """
-
 
 def chat(boutique, message_utilisateur: str, historique_brut: list = None, image_b64: str = None):
     """

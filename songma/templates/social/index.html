@@ -1,0 +1,379 @@
+{% extends 'base.html' %}
+{% block title %}Support client — Songma{% endblock %}
+{% block page_title %}Support client{% endblock %}
+{% block page_subtitle %}Gérez vos messages WhatsApp et Facebook en un seul endroit{% endblock %}
+
+{% block content %}
+
+<!-- Bannière "en développement" -->
+<div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+  <i class="ti ti-tools" style="font-size:16px;color:#92400E;flex-shrink:0;"></i>
+  <p style="font-size:12px;color:#92400E;line-height:1.5;">
+    <strong>Fonctionnalité en cours de développement</strong> — Cette interface est une simulation.
+    L'intégration réelle avec WhatsApp Business API et Facebook Messenger API sera disponible prochainement.
+  </p>
+</div>
+
+<!-- Stats -->
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:14px 18px;">
+    <p style="font-size:11px;color:#94A3B8;font-weight:600;text-transform:uppercase;">Tps réponse moyen</p>
+    <p style="font-size:22px;font-weight:700;color:#0F172A;">1m 42s</p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:14px 18px;">
+    <p style="font-size:11px;color:#94A3B8;font-weight:600;text-transform:uppercase;">Auto-réponses IA</p>
+    <p style="font-size:22px;font-weight:700;color:#4F46E5;" id="stat-auto">68%</p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:14px 18px;">
+    <p style="font-size:11px;color:#94A3B8;font-weight:600;text-transform:uppercase;">En attente</p>
+    <p style="font-size:22px;font-weight:700;color:#F97316;" id="stat-open">3</p>
+  </div>
+</div>
+
+<!-- Interface principale -->
+<div style="display:flex;gap:0;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;background:#fff;height:560px;">
+
+  <!-- Sidebar conversations -->
+  <div style="width:260px;border-right:1px solid #F1F5F9;display:flex;flex-direction:column;flex-shrink:0;background:#FAFAFA;">
+
+    <!-- Header sidebar -->
+    <div style="padding:14px 16px;border-bottom:1px solid #F1F5F9;">
+      <p style="font-size:13px;font-weight:600;color:#0F172A;">Conversations</p>
+      <p style="font-size:11px;color:#94A3B8;margin-top:2px;" id="pending-label">3 en attente</p>
+    </div>
+
+    <!-- Filtres -->
+    <div style="display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid #F1F5F9;">
+      <button onclick="filterTab(this,'all')" class="ftab active-tab"
+              style="padding:4px 10px;border-radius:8px;font-size:11px;cursor:pointer;border:none;background:#EEF2FF;color:#4F46E5;font-family:inherit;">
+        Tout
+      </button>
+      <button onclick="filterTab(this,'wa')" class="ftab"
+              style="padding:4px 10px;border-radius:8px;font-size:11px;cursor:pointer;border:none;background:transparent;color:#64748B;font-family:inherit;">
+        <i class="ti ti-brand-whatsapp" style="font-size:11px;"></i> WA
+      </button>
+      <button onclick="filterTab(this,'fb')" class="ftab"
+              style="padding:4px 10px;border-radius:8px;font-size:11px;cursor:pointer;border:none;background:transparent;color:#64748B;font-family:inherit;">
+        <i class="ti ti-brand-facebook" style="font-size:11px;"></i> FB
+      </button>
+    </div>
+
+    <!-- Liste conversations -->
+    <div id="conv-list" style="flex:1;overflow-y:auto;"></div>
+  </div>
+
+  <!-- Zone chat -->
+  <div style="flex:1;display:flex;flex-direction:column;min-width:0;">
+
+    <!-- Header chat -->
+    <div style="padding:12px 16px;border-bottom:1px solid #F1F5F9;display:flex;align-items:center;justify-content:space-between;background:#fff;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div id="hd-avatar" style="width:36px;height:36px;border-radius:50%;background:#25D36620;color:#25D366;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">
+          <i class="ti ti-brand-whatsapp"></i>
+        </div>
+        <div>
+          <p id="hd-name" style="font-size:13px;font-weight:600;color:#0F172A;"></p>
+          <p id="hd-sub" style="font-size:11px;color:#94A3B8;margin-top:1px;"></p>
+        </div>
+      </div>
+      <!-- Toggle auto-reply -->
+      <div onclick="toggleAI()" style="display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:8px;border:1px solid #E2E8F0;background:#F8FAFC;cursor:pointer;user-select:none;">
+        <i class="ti ti-robot" style="font-size:14px;color:#64748B;"></i>
+        <span id="tog-lbl" style="font-size:11px;color:#64748B;">Auto-reply activé</span>
+        <div id="sw" style="width:28px;height:16px;border-radius:8px;background:#10B981;position:relative;transition:background 0.2s;">
+          <div id="sw-k" style="width:12px;height:12px;border-radius:50%;background:#fff;position:absolute;top:2px;left:14px;transition:left 0.2s;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="msgs" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:#FAFAFA;"></div>
+
+    <!-- Suggestion Songma -->
+    <div id="sug-area" style="display:none;padding:0 16px 10px;">
+      <div style="background:#FEF3C7;border:1px solid #FDE68A;border-radius:10px;padding:12px;">
+        <p style="font-size:11px;color:#92400E;margin-bottom:6px;font-weight:600;">
+          <i class="ti ti-sparkles" style="font-size:12px;"></i> Songma suggère :
+        </p>
+        <p id="sug-txt" style="font-size:12px;color:#0F172A;background:#fff;border-radius:6px;padding:8px 10px;margin-bottom:8px;line-height:1.7;"></p>
+        <div style="display:flex;gap:6px;">
+          <button onclick="acceptSug()"
+                  style="padding:5px 12px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:none;background:#10B981;color:#fff;font-family:inherit;">
+            <i class="ti ti-check"></i> Envoyer
+          </button>
+          <button onclick="editSug()"
+                  style="padding:5px 12px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid #E2E8F0;background:#fff;color:#64748B;font-family:inherit;">
+            <i class="ti ti-edit"></i> Modifier
+          </button>
+          <button onclick="ignoreSug()"
+                  style="padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;border:none;background:transparent;color:#94A3B8;font-family:inherit;">
+            Ignorer
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone saisie -->
+    <div style="padding:12px 16px;border-top:1px solid #F1F5F9;display:flex;gap:8px;align-items:flex-end;background:#fff;">
+      <textarea id="inp" placeholder="Écrire une réponse..."
+                onkeydown="handleKey(event)"
+                style="flex:1;border:1px solid #E2E8F0;border-radius:10px;padding:8px 12px;font-size:13px;font-family:inherit;resize:none;outline:none;height:38px;line-height:1.5;color:#0F172A;"></textarea>
+      <button onclick="sendMsg()"
+              style="width:36px;height:36px;border-radius:10px;background:#6366F1;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="ti ti-send" style="font-size:14px;color:#fff;"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CONVS = [
+  {
+    name: 'Aminata Koné', src: 'wa', tag: 'Client fidèle', isNew: true,
+    msgs: [
+      {d:'in',  t:'Bonjour, est-ce que vous avez encore du riz basmati en stock ?', h:'14:32'},
+      {d:'in',  t:'Je veux commander pour ma boutique', h:'14:33'},
+    ],
+    sug: 'Bonjour Aminata ! Oui nous avons du riz basmati en stock 😊 Quelle quantité souhaitez-vous ? Nous proposons des sacs de 25kg à 18 500 FCFA et 50kg à 35 000 FCFA. Livraison possible dès demain !'
+  },
+  {
+    name: 'Moussa Diallo', src: 'fb', tag: 'Nouveau client', isNew: false,
+    msgs: [
+      {d:'out', ai:true, t:'Bonjour Moussa, votre commande est en route !', h:'13:45'},
+      {d:'in',  t:'Merci pour la livraison rapide ! Je suis très satisfait 👍', h:'14:20'},
+      {d:'out', ai:true, t:'Merci pour votre retour Moussa ! À bientôt !', h:'14:21'},
+    ],
+    sug: null
+  },
+  {
+    name: 'Fatou Traoré', src: 'wa', tag: 'Client VIP', isNew: true,
+    msgs: [
+      {d:'in', t:"C'est combien le sac de 50kg ?", h:'13:15'},
+    ],
+    sug: 'Bonjour Fatou ! Le sac de 50kg est à 35 000 FCFA. En tant que cliente VIP, vous bénéficiez de la livraison gratuite pour 3 sacs et plus 🎁 Cela vous intéresse ?'
+  },
+  {
+    name: 'Ibrahim Sawadogo', src: 'fb', tag: 'Client fidèle', isNew: false,
+    msgs: [
+      {d:'out', ai:true, t:'Bonjour Ibrahim ! Merci de nous contacter.', h:'12:00'},
+      {d:'in',  t:"Ma commande n'est pas encore arrivée, j'attends depuis 3 jours", h:'12:05'},
+    ],
+    sug: 'Bonjour Ibrahim, nous sommes désolés pour ce délai. Je vérifie le statut de votre commande. Pouvez-vous me confirmer votre numéro de commande ?'
+  },
+  {
+    name: 'Mariam Ouédraogo', src: 'wa', tag: 'Nouveau client', isNew: false,
+    msgs: [
+      {d:'in',  t:'Vous avez des pagnes en promotion ?', h:'11:00'},
+      {d:'out', ai:true, t:'Oui Mariam ! 30% de réduction sur les pagnes cette semaine 🎉', h:'11:02'},
+      {d:'in',  t:"D'accord je prends 2 pièces alors", h:'11:45'},
+      {d:'out', ai:true, t:'Parfait ! Livraison ou retrait en boutique ?', h:'11:46'},
+    ],
+    sug: null
+  },
+];
+
+const REPLIES = [
+  'Merci pour votre réponse !',
+  "D'accord, je note ça.",
+  'Parfait, merci beaucoup 🙏',
+  'Entendu, à bientôt !',
+];
+
+let cur = 0, aiOn = true, curFilter = 'all';
+
+// ── Sidebar ─────────────────────────────────────────────────
+function buildList() {
+  const el = document.getElementById('conv-list');
+  el.innerHTML = '';
+  CONVS.forEach((c, i) => {
+    const last = c.msgs[c.msgs.length - 1];
+    const isWa = c.src === 'wa';
+    const div = document.createElement('div');
+    div.dataset.src = c.src;
+    div.dataset.i = i;
+    div.onclick = () => selectConv(i);
+    div.style.cssText = `display:flex;gap:10px;align-items:flex-start;padding:11px 13px;
+      border-bottom:1px solid #F8FAFC;cursor:pointer;
+      background:${i === cur ? '#EEF2FF' : '#fff'};`;
+    div.innerHTML = `
+      <div style="width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;
+                  background:${isWa ? '#25D36618' : '#1877F218'};color:${isWa ? '#25D366' : '#1877F2'};">
+        <i class="ti ti-brand-${isWa ? 'whatsapp' : 'facebook'}"></i>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:12px;font-weight:600;color:#0F172A;display:flex;align-items:center;gap:5px;">
+          ${c.name}
+          ${c.isNew ? '<span style="width:7px;height:7px;border-radius:50%;background:#6366F1;flex-shrink:0;"></span>' : ''}
+        </div>
+        <div style="font-size:11px;color:#94A3B8;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${last.t}</div>
+        <div style="font-size:10px;color:#CBD5E1;margin-top:2px;">${last.h} ·
+          <span style="font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600;
+                       background:${isWa ? '#25D36615' : '#1877F215'};
+                       color:${isWa ? '#128C7E' : '#1877F2'};">
+            ${isWa ? 'WhatsApp' : 'Facebook'}
+          </span>
+        </div>
+      </div>`;
+    el.appendChild(div);
+  });
+  applyFilter();
+  updateStats();
+}
+
+function applyFilter() {
+  document.querySelectorAll('#conv-list > div').forEach(el => {
+    el.style.display = (curFilter === 'all' || el.dataset.src === curFilter) ? 'flex' : 'none';
+  });
+}
+
+function filterTab(btn, f) {
+  curFilter = f;
+  document.querySelectorAll('.ftab').forEach(b => {
+    b.style.background = 'transparent';
+    b.style.color = '#64748B';
+  });
+  btn.style.background = '#EEF2FF';
+  btn.style.color = '#4F46E5';
+  applyFilter();
+}
+
+function updateStats() {
+  const open = CONVS.filter(c => c.isNew).length;
+  document.getElementById('stat-open').textContent = open;
+  document.getElementById('pending-label').textContent = open + ' en attente';
+}
+
+// ── Chat ─────────────────────────────────────────────────────
+function selectConv(i) {
+  cur = i;
+  buildList();
+  const c = CONVS[i];
+  const isWa = c.src === 'wa';
+  const av = document.getElementById('hd-avatar');
+  av.style.background = isWa ? '#25D36618' : '#1877F218';
+  av.style.color = isWa ? '#25D366' : '#1877F2';
+  av.innerHTML = `<i class="ti ti-brand-${isWa ? 'whatsapp' : 'facebook'}"></i>`;
+  document.getElementById('hd-name').textContent = c.name;
+  document.getElementById('hd-sub').innerHTML = `
+    <span style="font-size:9px;padding:1px 5px;border-radius:3px;font-weight:600;
+                 background:${isWa ? '#25D36615' : '#1877F215'};
+                 color:${isWa ? '#128C7E' : '#1877F2'};">
+      ${isWa ? 'WhatsApp' : 'Facebook'}
+    </span> · ${c.tag}`;
+  renderMsgs();
+}
+
+function renderMsgs() {
+  const c = CONVS[cur];
+  const el = document.getElementById('msgs');
+  el.innerHTML = '';
+  c.msgs.forEach(m => {
+    const isOut = m.d === 'out';
+    const wrap = document.createElement('div');
+    wrap.style.cssText = `display:flex;flex-direction:column;align-items:${isOut ? 'flex-end' : 'flex-start'};`;
+    const bubble = document.createElement('div');
+    bubble.style.cssText = `max-width:78%;padding:9px 13px;border-radius:12px;font-size:13px;line-height:1.6;
+      ${isOut
+        ? m.ai
+          ? 'background:#F0FDF4;color:#166534;border:1px solid #BBF7D0;border-bottom-right-radius:2px;'
+          : 'background:#6366F1;color:#fff;border-bottom-right-radius:2px;'
+        : 'background:#fff;color:#0F172A;border:1px solid #F1F5F9;border-bottom-left-radius:2px;'}`;
+    bubble.textContent = m.t;
+    const mt = document.createElement('div');
+    mt.style.cssText = 'font-size:10px;color:#94A3B8;margin-top:3px;display:flex;align-items:center;gap:4px;';
+    mt.innerHTML = m.h + (m.ai ? ' <span style="font-size:9px;background:#F0FDF4;color:#166534;padding:1px 4px;border-radius:3px;">Songma AI</span>' : '');
+    wrap.appendChild(bubble);
+    wrap.appendChild(mt);
+    el.appendChild(wrap);
+  });
+  el.scrollTop = el.scrollHeight;
+
+  const sugArea = document.getElementById('sug-area');
+  if (c.sug && aiOn) {
+    document.getElementById('sug-txt').textContent = c.sug;
+    sugArea.style.display = 'block';
+  } else {
+    sugArea.style.display = 'none';
+  }
+}
+
+function sendMsg() {
+  const inp = document.getElementById('inp');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  CONVS[cur].msgs.push({d:'out', t:txt, h:'Maintenant'});
+  CONVS[cur].isNew = false;
+  CONVS[cur].sug = null;
+  inp.value = '';
+  buildList();
+  renderMsgs();
+  if (aiOn) simulateReply();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+}
+
+function simulateReply() {
+  const el = document.getElementById('msgs');
+  setTimeout(() => {
+    const typing = document.createElement('div');
+    typing.id = 'typing-ind';
+    typing.style.cssText = 'display:flex;align-items:center;gap:4px;padding:8px 12px;background:#fff;border-radius:10px;border:1px solid #F1F5F9;width:fit-content;';
+    typing.innerHTML = `
+      <span style="width:6px;height:6px;border-radius:50%;background:#94A3B8;animation:blink 1.2s infinite;"></span>
+      <span style="width:6px;height:6px;border-radius:50%;background:#94A3B8;animation:blink 1.2s .2s infinite;"></span>
+      <span style="width:6px;height:6px;border-radius:50%;background:#94A3B8;animation:blink 1.2s .4s infinite;"></span>`;
+    el.appendChild(typing);
+    el.scrollTop = el.scrollHeight;
+    setTimeout(() => {
+      document.getElementById('typing-ind')?.remove();
+      const reply = REPLIES[Math.floor(Math.random() * REPLIES.length)];
+      CONVS[cur].msgs.push({d:'in', t:reply, h:'Maintenant'});
+      renderMsgs();
+    }, 1800);
+  }, 800);
+}
+
+function acceptSug() {
+  const txt = document.getElementById('sug-txt').textContent;
+  CONVS[cur].msgs.push({d:'out', ai:true, t:txt, h:'Maintenant'});
+  CONVS[cur].sug = null;
+  CONVS[cur].isNew = false;
+  buildList();
+  renderMsgs();
+  if (aiOn) simulateReply();
+}
+
+function editSug() {
+  document.getElementById('inp').value = document.getElementById('sug-txt').textContent;
+  document.getElementById('sug-area').style.display = 'none';
+  document.getElementById('inp').focus();
+}
+
+function ignoreSug() {
+  CONVS[cur].sug = null;
+  document.getElementById('sug-area').style.display = 'none';
+}
+
+function toggleAI() {
+  aiOn = !aiOn;
+  document.getElementById('sw').style.background = aiOn ? '#10B981' : '#CBD5E1';
+  document.getElementById('sw-k').style.left = aiOn ? '14px' : '2px';
+  document.getElementById('tog-lbl').textContent = aiOn ? 'Auto-reply activé' : 'Auto-reply désactivé';
+  renderMsgs();
+}
+
+// Init
+buildList();
+selectConv(0);
+</script>
+
+<style>
+@keyframes blink {
+  0%,100%{opacity:.3;transform:scale(.8)}
+  50%{opacity:1;transform:scale(1)}
+}
+</style>
+
+{% endblock %}
