@@ -1,0 +1,67 @@
+<!-- formalites/templates/formalites/liste.html -->
+{% extends 'base.html' %}
+{% block title %}Formalités Administratives — Songma{% endblock %}
+{% block page_title %}Formalités Administratives{% endblock %}
+{% block page_subtitle %}Suivez vos démarches administratives{% endblock %}
+
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+  <div style="display:flex;gap:6px;">
+    <a href="{% url 'formalites:liste' %}" class="pill-filter active" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#EEF2FF;color:#4F46E5;text-decoration:none;">Toutes</a>
+    <a href="{% url 'formalites:liste' %}?statut=a_faire" class="pill-filter" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;text-decoration:none;">À faire</a>
+    <a href="{% url 'formalites:liste' %}?statut=en_cours" class="pill-filter" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;text-decoration:none;">En cours</a>
+    <a href="{% url 'formalites:liste' %}?statut=termine" class="pill-filter" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;text-decoration:none;">Terminé</a>
+  </div>
+  <a href="{% url 'formalites:creer' %}" class="btn-primary" style="font-size:13px;padding:8px 16px;">
+    <i class="ti ti-plus"></i> Nouvelle démarche
+  </a>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;">
+  {% for demarche in demarches %}
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;">
+    <div style="display:flex;align-items:start;justify-content:space-between;">
+      <div>
+        <span style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;">{{ demarche.get_categorie_display }}</span>
+        <h3 style="font-size:15px;font-weight:600;color:#0F172A;margin:4px 0;">{{ demarche.titre }}</h3>
+      </div>
+      <span style="padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;
+        {% if demarche.statut == 'a_faire' %}background:#F1F5F9;color:#64748B;
+        {% elif demarche.statut == 'en_cours' %}background:#DBEAFE;color:#1E40AF;
+        {% elif demarche.statut == 'termine' %}background:#DCFCE7;color:#166534;
+        {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+        {{ demarche.get_statut_display }}
+      </span>
+    </div>
+    
+    <p style="font-size:13px;color:#64748B;margin:8px 0;">{{ demarche.description|truncatewords:20 }}</p>
+    
+    {% if demarche.date_limite %}
+    <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#94A3B8;margin-top:8px;">
+      <i class="ti ti-calendar"></i>
+      <span>Limite: {{ demarche.date_limite|date:"d/m/Y" }}</span>
+    </div>
+    {% endif %}
+    
+    <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap;">
+      {% for doc in demarche.documents %}
+      <span style="background:#F8FAFC;padding:2px 8px;border-radius:4px;font-size:11px;color:#64748B;">
+        <i class="ti ti-file"></i> {{ doc }}
+      </span>
+      {% endfor %}
+    </div>
+    
+    <div style="margin-top:14px;display:flex;gap:8px;">
+      <a href="{% url 'formalites:detail' demarche.pk %}" style="font-size:12px;color:#6366F1;font-weight:600;text-decoration:none;">Voir les étapes →</a>
+      <a href="{% url 'formalites:modifier' demarche.pk %}" style="font-size:12px;color:#64748B;font-weight:600;text-decoration:none;">Modifier</a>
+    </div>
+  </div>
+  {% empty %}
+  <div style="grid-column:1/-1;padding:60px;text-align:center;background:#fff;border-radius:14px;border:1px solid #F1F5F9;">
+    <i class="ti ti-building" style="font-size:40px;color:#E2E8F0;display:block;margin-bottom:12px;"></i>
+    <p style="font-size:14px;color:#94A3B8;">Aucune démarche administrative enregistrée.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

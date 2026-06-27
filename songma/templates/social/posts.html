@@ -1,0 +1,71 @@
+<!-- social_media/templates/social_media/posts.html -->
+{% extends 'base.html' %}
+{% block title %}Posts Social Media — Songma{% endblock %}
+{% block page_title %}Posts Social Media{% endblock %}
+{% block page_subtitle %}Planifiez et gérez vos publications{% endblock %}
+
+{% block content %}
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+  <div style="display:flex;gap:6px;">
+    <a href="{% url 'social:posts' %}" class="pill-filter active" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#EEF2FF;color:#4F46E5;text-decoration:none;">Tous</a>
+    <a href="{% url 'social:posts' %}?statut=brouillon" class="pill-filter" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;text-decoration:none;">Brouillons</a>
+    <a href="{% url 'social:posts' %}?statut=planifie" class="pill-filter" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;text-decoration:none;">Planifiés</a>
+    <a href="{% url 'social:posts' %}?statut=envoye" class="pill-filter" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;text-decoration:none;">Envoyés</a>
+  </div>
+  <a href="{% url 'social:creer' %}" class="btn-primary" style="font-size:13px;padding:8px 16px;">
+    <i class="ti ti-plus"></i> Nouveau post
+  </a>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;">
+  {% for post in posts %}
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+    {% if post.image %}
+    <div style="height:160px;background:#F1F5F9;overflow:hidden;">
+      <img src="{{ post.image.url }}" alt="{{ post.titre }}" style="width:100%;height:100%;object-fit:cover;">
+    </div>
+    {% endif %}
+    <div style="padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:start;">
+        <h3 style="font-size:14px;font-weight:600;color:#0F172A;margin:0;">{{ post.titre }}</h3>
+        <span style="padding:3px 8px;border-radius:4px;font-size:10px;font-weight:600;
+          {% if post.statut == 'brouillon' %}background:#F1F5F9;color:#64748B;
+          {% elif post.statut == 'planifie' %}background:#DBEAFE;color:#1E40AF;
+          {% elif post.statut == 'envoye' %}background:#DCFCE7;color:#166534;
+          {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+          {{ post.get_statut_display }}
+        </span>
+      </div>
+      
+      <p style="font-size:12px;color:#64748B;margin:6px 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+        {{ post.contenu }}
+      </p>
+      
+      <div style="display:flex;gap:4px;margin:8px 0;flex-wrap:wrap;">
+        {% for plateforme in post.plateformes.all %}
+        <span style="background:#F8FAFC;padding:2px 8px;border-radius:4px;font-size:10px;color:#64748B;">
+          {{ plateforme.get_nom_display }}
+        </span>
+        {% endfor %}
+      </div>
+      
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#94A3B8;margin-top:8px;">
+        <span>
+          <i class="ti ti-clock"></i> {{ post.date_programmation|date:"d/m/Y H:i" }}
+        </span>
+        <div style="display:flex;gap:8px;">
+          <a href="{% url 'social:modifier' post.pk %}" style="color:#6366F1;text-decoration:none;">Modifier</a>
+          <button class="btn-dupliquer" data-id="{{ post.pk }}" style="background:none;border:none;color:#64748B;cursor:pointer;">Dupliquer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div style="grid-column:1/-1;padding:60px;text-align:center;background:#fff;border-radius:14px;border:1px solid #F1F5F9;">
+    <i class="ti ti-brand-instagram" style="font-size:40px;color:#E2E8F0;display:block;margin-bottom:12px;"></i>
+    <p style="font-size:14px;color:#94A3B8;">Aucun post programmé.</p>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

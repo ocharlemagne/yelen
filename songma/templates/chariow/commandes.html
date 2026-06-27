@@ -1,0 +1,134 @@
+<!-- chariow/templates/chariow/commandes.html -->
+{% extends 'base.html' %}
+{% block title %}Commandes Chariow — Songma{% endblock %}
+{% block page_title %}Commandes Chariow{% endblock %}
+{% block page_subtitle %}Importez et gerez vos commandes Chariow{% endblock %}
+
+{% block content %}
+
+<div style="max-width:1200px;margin:0 auto;">
+
+  <!-- Navigation -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a href="{% url 'chariow:configuration' %}" style="color:#6366F1;text-decoration:none;font-size:14px;display:inline-flex;align-items:center;gap:6px;">
+        <i class="ti ti-arrow-left"></i> Retour configuration
+      </a>
+      <span style="color:#E2E8F0;">|</span>
+      <a href="{% url 'dashboard:index' %}" style="color:#94A3B8;text-decoration:none;font-size:14px;display:inline-flex;align-items:center;gap:6px;">
+        <i class="ti ti-home"></i> Tableau de bord
+      </a>
+    </div>
+    
+    <div style="display:flex;gap:10px;">
+      <a href="{% url 'chariow:importer' %}" class="btn-primary" style="font-size:13px;padding:8px 16px;text-decoration:none;">
+        <i class="ti ti-download"></i> Importer commandes
+      </a>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div style="display:flex;gap:6px;">
+      <a href="{% url 'chariow:commandes' %}" class="pill-filter {% if not request.GET.statut %}active{% endif %}" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;{% if not request.GET.statut %}background:#EEF2FF;color:#4F46E5;{% else %}background:#fff;color:#64748B;{% endif %}text-decoration:none;">Toutes</a>
+      <a href="{% url 'chariow:commandes' %}?statut=importee" class="pill-filter {% if request.GET.statut == 'importee' %}active{% endif %}" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;{% if request.GET.statut == 'importee' %}background:#EEF2FF;color:#4F46E5;{% else %}background:#fff;color:#64748B;{% endif %}text-decoration:none;">Importees</a>
+      <a href="{% url 'chariow:commandes' %}?statut=validee" class="pill-filter {% if request.GET.statut == 'validee' %}active{% endif %}" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;{% if request.GET.statut == 'validee' %}background:#EEF2FF;color:#4F46E5;{% else %}background:#fff;color:#64748B;{% endif %}text-decoration:none;">Validees</a>
+    </div>
+    
+    <div style="font-size:12px;color:#94A3B8;">
+      Total: {{ commandes.count }} commandes
+    </div>
+  </div>
+
+  <!-- Liste des commandes -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+    {% if commandes %}
+    <table style="width:100%;border-collapse:collapse;">
+      <thead style="background:#F8FAFC;">
+        <tr>
+          <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px;">Commande</th>
+          <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px;">Client</th>
+          <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px;">Montant</th>
+          <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px;">Statut</th>
+          <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:0.5px;">Date</th>
+          <th style="padding:11px 18px;text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cmd in commandes %}
+        <tr style="border-top:1px solid #F8FAFC;">
+          <td style="padding:12px 18px;font-weight:600;color:#0F172A;font-size:13px;">{{ cmd.id_chariow|truncatechars:15 }}</td>
+          <td style="padding:12px 18px;">
+            <div>
+              <div style="font-weight:500;font-size:13px;">{{ cmd.client_nom }}</div>
+              <div style="font-size:11px;color:#94A3B8;">{{ cmd.client_email|default:"Pas d'email" }}</div>
+            </div>
+          </td>
+          <td style="padding:12px 18px;font-weight:700;font-size:14px;color:#0F172A;">{{ cmd.montant_total|floatformat:0 }} FCFA</td>
+          <td style="padding:12px 18px;">
+            <span style="padding:4px 12px;border-radius:12px;font-size:11px;font-weight:600;
+              {% if cmd.statut == 'importee' %}background:#F1F5F9;color:#64748B;
+              {% elif cmd.statut == 'validee' %}background:#DCFCE7;color:#166534;
+              {% elif cmd.statut == 'expediee' %}background:#DBEAFE;color:#1E40AF;
+              {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+              {{ cmd.get_statut_display }}
+            </span>
+          </td>
+          <td style="padding:12px 18px;font-size:12px;color:#64748B;">{{ cmd.date_commande|date:"d/m/Y H:i" }}</td>
+          <td style="padding:12px 18px;text-align:right;">
+            {% if cmd.statut == 'importee' %}
+            <a href="{% url 'chariow:transformer' cmd.pk %}" class="btn-primary" style="font-size:11px;padding:6px 14px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
+              <i class="ti ti-arrow-right" style="font-size:12px;"></i> Transformer
+            </a>
+            {% else %}
+            <span style="font-size:12px;color:#94A3B8;">
+              {% if cmd.vente %}
+              <span style="color:#10B981;">Vente #{{ cmd.vente.id }}</span>
+              {% else %}
+              <span style="color:#94A3B8;">Traitee</span>
+              {% endif %}
+            </span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    
+    {% else %}
+    <div style="padding:60px;text-align:center;">
+      <i class="ti ti-shopping-cart" style="font-size:48px;color:#E2E8F0;display:block;margin-bottom:12px;"></i>
+      <p style="font-size:15px;color:#94A3B8;font-weight:500;">Aucune commande Chariow importee</p>
+      <p style="font-size:13px;color:#CBD5E1;margin-bottom:16px;">
+        Les commandes importees depuis Chariow apparaitront ici
+      </p>
+      {% if is_configured %}
+      <a href="{% url 'chariow:importer' %}" class="btn-primary" style="display:inline-flex;gap:8px;text-decoration:none;">
+        <i class="ti ti-download"></i> Importer maintenant
+      </a>
+      {% else %}
+      <a href="{% url 'chariow:configuration' %}" class="btn-primary" style="display:inline-flex;gap:8px;text-decoration:none;">
+        <i class="ti ti-settings"></i> Configurer Chariow
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<style>
+.pill-filter {
+  transition: all 0.2s ease;
+}
+.pill-filter:hover {
+  background: #EEF2FF;
+  border-color: #A5B4FC;
+  color: #4F46E5;
+}
+.pill-filter.active {
+  background: #EEF2FF !important;
+  color: #4F46E5 !important;
+  border-color: #A5B4FC !important;
+}
+</style>
+{% endblock %}

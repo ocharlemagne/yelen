@@ -1,0 +1,79 @@
+<!-- devis/templates/devis/liste.html -->
+{% extends 'base.html' %}
+{% block title %}Devis — Songma{% endblock %}
+{% block page_title %}Devis{% endblock %}
+{% block page_subtitle %}Gérez vos devis clients{% endblock %}
+
+{% block content %}
+
+<!-- Stats -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Total</p>
+    <p style="font-size:22px;font-weight:700;color:#0F172A;">{{ total_devis }}</p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">En attente</p>
+    <p style="font-size:22px;font-weight:700;color:#F97316;">{{ devis_attente }}</p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Acceptés</p>
+    <p style="font-size:22px;font-weight:700;color:#10B981;">{{ devis_acceptes }}</p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Transformés</p>
+    <p style="font-size:22px;font-weight:700;color:#6366F1;">{{ devis_transformes }}</p>
+  </div>
+</div>
+
+<div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+  <a href="{% url 'devis:creer' %}" class="btn-primary">
+    <i class="ti ti-plus"></i> Nouveau devis
+  </a>
+</div>
+
+<div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+  {% if devis %}
+  <table style="width:100%;border-collapse:collapse;">
+    <thead style="background:#F8FAFC;">
+      <tr>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;">N°</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;">Client</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;">Montant</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;">Statut</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;">Expiration</th>
+        <th style="padding:11px 18px;"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in devis %}
+      <tr style="border-top:1px solid #F8FAFC;">
+        <td style="padding:12px 18px;font-weight:600;color:#0F172A;">{{ d.numero }}</td>
+        <td style="padding:12px 18px;">{{ d.client_nom }}</td>
+        <td style="padding:12px 18px;font-weight:700;">{{ d.montant_total|floatformat:0 }} FCFA</td>
+        <td style="padding:12px 18px;">
+          <span style="padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;
+            {% if d.statut == 'brouillon' %}background:#F1F5F9;color:#64748B;
+            {% elif d.statut == 'envoye' %}background:#DBEAFE;color:#1E40AF;
+            {% elif d.statut == 'accepte' %}background:#DCFCE7;color:#166534;
+            {% elif d.statut == 'refuse' %}background:#FEE2E2;color:#991B1B;
+            {% else %}background:#EEF2FF;color:#6366F1;{% endif %}">
+            {{ d.get_statut_display }}
+          </span>
+        </td>
+        <td style="padding:12px 18px;font-size:12px;color:#64748B;">{{ d.date_expiration|date:"d/m/Y" }}</td>
+        <td style="padding:12px 18px;text-align:right;">
+          <a href="{% url 'devis:detail' d.pk %}" style="font-size:12px;color:#6366F1;font-weight:600;text-decoration:none;">Voir →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="padding:60px;text-align:center;">
+    <i class="ti ti-file-invoice" style="font-size:40px;color:#E2E8F0;display:block;margin-bottom:12px;"></i>
+    <p style="font-size:14px;color:#94A3B8;">Aucun devis créé.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

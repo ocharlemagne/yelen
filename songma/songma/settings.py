@@ -22,6 +22,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    'jazzmin',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -35,6 +36,13 @@ INSTALLED_APPS = [
     'communication',
     'accounts',
     'landing',
+    'ventes',
+    'boutiques',
+    'formalites',
+    'devis',
+    'social',
+    'chariow',
+    'marketing',
 ]
 
 MIDDLEWARE = [
@@ -125,4 +133,21 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 GROQ_API_KEY = os.getenv('GROQ_API_KEY')
 GROQ_MODEL = os.getenv('GROQ_MODEL')
 
+IKOODI_API_KEY        = os.getenv('IKOODI_API_KEY')
+IKOODI_ORGANIZATION_ID = os.getenv('IKOODI_ORGANIZATION_ID')
+IKOODI_SENDER         = os.getenv('IKOODI_SENDER', default='Ikoddi')
+IKOODI_COUNTRY_CODE   = os.getenv('IKOODI_COUNTRY_CODE', default='BF')
+IKOODI_COUNTRY_NUMBER = os.getenv('IKOODI_COUNTRY_NUMBER', default='226')
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
+DEFAULT_FROM_EMAIL = os.getenv('EMAIL_HOST_USER')
+
+# settings.py
+CHARIOW_API_URL = "https://api.chariow.com/v1"
+CHARIOW_API_KEY = "sk_x5fjjtm5_ad35f27e7bfad7f5c8fa87213a832b60"
 

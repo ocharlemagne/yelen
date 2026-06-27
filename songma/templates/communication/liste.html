@@ -1,0 +1,500 @@
+{% extends 'base.html' %}
+{% block title %}Communication — Songma{% endblock %}
+{% block page_title %}Communication{% endblock %}
+{% block page_subtitle %}Gérez vos campagnes et messages clients{% endblock %}
+
+{% block content %}
+
+<!-- Stats -->
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:14px;">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:10px;padding:12px 16px;min-width:120px;">
+      <p style="font-size:11px;color:#94A3B8;margin-bottom:3px;">Messages envoyés</p>
+      <p style="font-size:20px;font-weight:700;color:#0F172A;">{{ nb_envoyes }}</p>
+    </div>
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:10px;padding:12px 16px;min-width:120px;">
+      <p style="font-size:11px;color:#94A3B8;margin-bottom:3px;">Campagnes envoyées</p>
+      <p style="font-size:20px;font-weight:700;color:#0F172A;">{{ nb_envoyees }}</p>
+    </div>
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:10px;padding:12px 16px;min-width:120px;">
+      <p style="font-size:11px;color:#94A3B8;margin-bottom:3px;">Planifiées</p>
+      <p style="font-size:20px;font-weight:700;color:#4338CA;">{{ nb_planifiees }}</p>
+    </div>
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:10px;padding:12px 16px;min-width:120px;">
+      <p style="font-size:11px;color:#94A3B8;margin-bottom:3px;">Brouillons</p>
+      <p style="font-size:20px;font-weight:700;color:#64748B;">{{ nb_brouillons }}</p>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;">
+      <button onclick="ouvrirDrawerPosts()"
+              style="background:#fff;border:1.5px solid #E2E8F0;color:#0F172A;padding:10px 20px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:7px;">
+          <i class="ti ti-speakerphone" style="color:#4F46E5;" aria-hidden="true"></i> Posts réseaux sociaux
+      </button>
+      <a href="{% url 'communication:nouvelle' %}"
+        style="background:#6366F1;color:#fff;padding:10px 20px;border-radius:9px;font-size:13px;font-weight:600;text-decoration:none;display:flex;align-items:center;gap:7px;white-space:nowrap;">
+          <i class="ti ti-plus" aria-hidden="true"></i> Nouvelle campagne
+      </a>
+  </div>
+</div>
+
+<!-- Répartition par type -->
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+  {% for item in stats_par_type %}
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:10px;padding:10px 14px;flex:1;min-width:140px;display:flex;align-items:center;gap:10px;">
+    <div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+      {% if item.code == 'relance' %}background:#FEF3C7;{% elif item.code == 'promo' %}background:#EEF2FF;{% elif item.code == 'rappel' %}background:#FEE2E2;{% elif item.code == 'bienvenue' %}background:#F0FDF4;{% else %}background:#F1F5F9;{% endif %}">
+      <i class="ti ti-{% if item.code == 'relance' %}user-check{% elif item.code == 'promo' %}tag{% elif item.code == 'rappel' %}clock-exclamation{% elif item.code == 'bienvenue' %}hand-stop{% else %}message-2{% endif %}"
+         style="font-size:15px;color:{% if item.code == 'relance' %}#F59E0B{% elif item.code == 'promo' %}#6366F1{% elif item.code == 'rappel' %}#EF4444{% elif item.code == 'bienvenue' %}#10B981{% else %}#64748B{% endif %};"
+         aria-hidden="true"></i>
+    </div>
+    <div>
+      <p style="font-size:16px;font-weight:700;color:#0F172A;line-height:1;">{{ item.count }}</p>
+      <p style="font-size:10.5px;color:#94A3B8;margin-top:2px;">{{ item.label }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Filtres -->
+<form method="get" style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;">
+  <div style="flex:2;min-width:180px;">
+    <label style="font-size:11px;color:#64748B;font-weight:600;display:block;margin-bottom:4px;">Recherche</label>
+    <input type="text" name="q" value="{{ q }}" placeholder="Nom de la campagne, message..."
+           style="width:100%;padding:8px 10px;border:1px solid #E2E8F0;border-radius:7px;font-size:13px;">
+  </div>
+
+  <div style="min-width:150px;">
+    <label style="font-size:11px;color:#64748B;font-weight:600;display:block;margin-bottom:4px;">Statut</label>
+    <select name="statut" style="width:100%;padding:8px 10px;border:1px solid #E2E8F0;border-radius:7px;font-size:13px;">
+      <option value="">Tous</option>
+      {% for code, label in statut_choices %}
+      <option value="{{ code }}" {% if statut_selected == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div style="min-width:170px;">
+    <label style="font-size:11px;color:#64748B;font-weight:600;display:block;margin-bottom:4px;">Type</label>
+    <select name="type" style="width:100%;padding:8px 10px;border:1px solid #E2E8F0;border-radius:7px;font-size:13px;">
+      <option value="">Tous</option>
+      {% for code, label in type_choices %}
+      <option value="{{ code }}" {% if type_selected == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div style="min-width:130px;">
+    <label style="font-size:11px;color:#64748B;font-weight:600;display:block;margin-bottom:4px;">Du</label>
+    <input type="date" name="date_debut" value="{{ date_debut }}"
+           style="width:100%;padding:8px 10px;border:1px solid #E2E8F0;border-radius:7px;font-size:13px;">
+  </div>
+
+  <div style="min-width:130px;">
+    <label style="font-size:11px;color:#64748B;font-weight:600;display:block;margin-bottom:4px;">Au</label>
+    <input type="date" name="date_fin" value="{{ date_fin }}"
+           style="width:100%;padding:8px 10px;border:1px solid #E2E8F0;border-radius:7px;font-size:13px;">
+  </div>
+
+  <div style="display:flex;gap:8px;">
+    <button type="submit"
+            style="background:#6366F1;color:#fff;border:none;padding:9px 18px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;">
+      Filtrer
+    </button>
+    {% if q or statut_selected or type_selected or date_debut or date_fin %}
+    <a href="{% url 'communication:liste' %}"
+       style="background:#F1F5F9;color:#64748B;padding:9px 18px;border-radius:7px;font-size:13px;font-weight:600;text-decoration:none;display:flex;align-items:center;">
+      Réinitialiser
+    </a>
+    {% endif %}
+  </div>
+</form>
+
+<!-- Liste -->
+<div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+  {% if campagnes %}
+    {% for campagne in campagnes %}
+    <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid #F8FAFC;">
+      <div style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+        {% if campagne.type_campagne == 'relance' %}background:#FEF3C7;{% elif campagne.type_campagne == 'promo' %}background:#EEF2FF;{% elif campagne.type_campagne == 'rappel' %}background:#FEE2E2;{% elif campagne.type_campagne == 'bienvenue' %}background:#F0FDF4;{% else %}background:#F1F5F9;{% endif %}">
+        <i class="ti ti-{% if campagne.type_campagne == 'relance' %}user-check{% elif campagne.type_campagne == 'promo' %}tag{% elif campagne.type_campagne == 'rappel' %}clock-exclamation{% elif campagne.type_campagne == 'bienvenue' %}hand-stop{% else %}message-2{% endif %}"
+           style="font-size:18px;color:{% if campagne.type_campagne == 'relance' %}#F59E0B{% elif campagne.type_campagne == 'promo' %}#6366F1{% elif campagne.type_campagne == 'rappel' %}#EF4444{% elif campagne.type_campagne == 'bienvenue' %}#10B981{% else %}#64748B{% endif %};"
+           aria-hidden="true"></i>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <p style="font-size:13px;font-weight:600;color:#0F172A;">{{ campagne.nom }}</p>
+        <p style="font-size:11px;color:#94A3B8;margin-top:2px;">{{ campagne.get_type_campagne_display }} · {{ campagne.nb_destinataires }} destinataires</p>
+      </div>
+      <span style="font-size:11px;font-weight:600;padding:3px 9px;border-radius:5px;
+        {% if campagne.statut == 'envoyee' %}background:#DCFCE7;color:#166534;
+        {% elif campagne.statut == 'planifiee' %}background:#EEF2FF;color:#4338CA;
+        {% else %}background:#F1F5F9;color:#64748B;{% endif %}">
+        {{ campagne.get_statut_display }}
+      </span>
+      <p style="font-size:11px;color:#94A3B8;width:80px;text-align:right;">{{ campagne.date_creation|date:"d/m/Y" }}</p>
+      <a href="{% url 'communication:detail' campagne.pk %}"
+         style="font-size:12px;color:#6366F1;font-weight:600;text-decoration:none;">Voir →</a>
+
+      <button type="button" class="btn-delete-campagne"
+              data-id="{{ campagne.pk }}" data-nom="{{ campagne.nom }}"
+              style="background:none;border:none;color:#EF4444;cursor:pointer;padding:4px;display:flex;align-items:center;"
+              title="Supprimer">
+        <i class="ti ti-trash" style="font-size:16px;" aria-hidden="true"></i>
+      </button>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="padding:60px;text-align:center;">
+      <i class="ti ti-message-2" style="font-size:40px;color:#E2E8F0;display:block;margin-bottom:12px;" aria-hidden="true"></i>
+      <p style="font-size:14px;color:#94A3B8;margin-bottom:8px;">
+        {% if q or statut_selected or type_selected or date_debut or date_fin %}
+          Aucune campagne ne correspond à ces critères.
+        {% else %}
+          Aucune campagne créée.
+        {% endif %}
+      </p>
+      <a href="{% url 'communication:nouvelle' %}" style="font-size:13px;color:#6366F1;font-weight:600;text-decoration:none;">Créer la première campagne →</a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Formulaire CSRF caché, requis pour générer la requête de suppression -->
+{% csrf_token %}
+
+<!-- Overlay -->
+<div id="drawer-overlay" onclick="fermerDrawerPosts()"
+     style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.3);z-index:998;transition:opacity 0.3s;"></div>
+
+<!-- Drawer -->
+<div id="drawer-posts"
+     style="position:fixed;top:0;right:0;height:100vh;width:520px;max-width:95vw;
+            background:#fff;z-index:999;box-shadow:-4px 0 24px rgba(0,0,0,0.1);
+            transform:translateX(100%);transition:transform 0.35s cubic-bezier(.4,0,.2,1);
+            display:flex;flex-direction:column;overflow:hidden;">
+
+    <!-- Header drawer -->
+    <div style="padding:20px 24px;border-bottom:1px solid #F1F5F9;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+        <div>
+            <h3 style="font-size:16px;font-weight:700;color:#0F172A;margin:0;">Posts réseaux sociaux</h3>
+            <p style="font-size:12px;color:#94A3B8;margin:2px 0 0;">Généré par Songma AI selon vos données</p>
+        </div>
+        <button onclick="fermerDrawerPosts()"
+                style="width:32px;height:32px;border-radius:8px;border:1px solid #E2E8F0;background:#F8FAFC;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+            <i class="ti ti-x" style="font-size:16px;color:#64748B;"></i>
+        </button>
+    </div>
+
+    <!-- Choix type de post -->
+    <div style="padding:16px 24px;border-bottom:1px solid #F1F5F9;flex-shrink:0;">
+        <p style="font-size:12px;font-weight:600;color:#64748B;margin-bottom:10px;">Que voulez-vous promouvoir ?</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button onclick="genererPost('promo', 'Promotion / Soldes', this)"
+                    class="btn-type-post"
+                    style="background:#EEF2FF;border:1.5px solid transparent;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;color:#4F46E5;cursor:pointer;">
+                <i class="ti ti-tag"></i> Promotion
+            </button>
+            <button onclick="genererPost('produit', 'Mise en avant produit', this)"
+                    class="btn-type-post"
+                    style="background:#F0FDF4;border:1.5px solid transparent;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;color:#16A34A;cursor:pointer;">
+                <i class="ti ti-package"></i> Produit
+            </button>
+            <button onclick="genererPost('relance', 'Relance clients inactifs', this)"
+                    class="btn-type-post"
+                    style="background:#FEF3C7;border:1.5px solid transparent;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;color:#92400E;cursor:pointer;">
+                <i class="ti ti-user-off"></i> Relance
+            </button>
+            <button onclick="genererPost('fidelite', 'Programme fidélité', this)"
+                    class="btn-type-post"
+                    style="background:#FDF2F8;border:1.5px solid transparent;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;color:#BE185D;cursor:pointer;">
+                <i class="ti ti-heart"></i> Fidélité
+            </button>
+            <button onclick="genererPost('rupture', 'Alerte stock limité', this)"
+                    class="btn-type-post"
+                    style="background:#FEE2E2;border:1.5px solid transparent;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;color:#991B1B;cursor:pointer;">
+                <i class="ti ti-alert-triangle"></i> Stock limité
+            </button>
+        </div>
+    </div>
+
+    <!-- Résultats scrollables -->
+    <div id="drawer-resultat" style="flex:1;overflow-y:auto;padding:20px 24px;display:none;">
+
+        <!-- WhatsApp -->
+        <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#16A34A;">
+                    <i class="ti ti-brand-whatsapp" style="font-size:16px;"></i> WhatsApp
+                </span>
+                <div style="display:flex;gap:6px;">
+                    <button onclick="copier('d-whatsapp-text', this)"
+                            style="font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid #E2E8F0;background:#F8FAFC;cursor:pointer;color:#64748B;font-weight:600;display:flex;align-items:center;gap:3px;">
+                        <i class="ti ti-copy"></i> Copier
+                    </button>
+                    <button onclick="ouvrirWhatsApp('d-whatsapp-text')"
+                            style="font-size:11px;padding:4px 8px;border-radius:6px;border:none;background:#16A34A;cursor:pointer;color:#fff;font-weight:600;display:flex;align-items:center;gap:3px;">
+                        <i class="ti ti-brand-whatsapp"></i> Envoyer
+                    </button>
+                </div>
+            </div>
+            <div id="d-whatsapp-loader" style="display:none;font-size:12px;color:#94A3B8;">Songma rédige...</div>
+            <p id="d-whatsapp-text" style="font-size:12px;color:#0F172A;line-height:1.8;white-space:pre-wrap;margin:0;"></p>
+        </div>
+
+        <!-- Facebook -->
+        <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#1D4ED8;">
+                    <i class="ti ti-brand-facebook" style="font-size:16px;"></i> Facebook
+                </span>
+                <div style="display:flex;gap:6px;">
+                    <button onclick="copier('d-facebook-text', this)"
+                            style="font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid #E2E8F0;background:#F8FAFC;cursor:pointer;color:#64748B;font-weight:600;display:flex;align-items:center;gap:3px;">
+                        <i class="ti ti-copy"></i> Copier
+                    </button>
+                    <button onclick="ouvrirFacebook('d-facebook-text', this)"
+                            style="font-size:11px;padding:4px 8px;border-radius:6px;border:none;background:#1D4ED8;cursor:pointer;color:#fff;font-weight:600;display:flex;align-items:center;gap:3px;">
+                        <i class="ti ti-brand-facebook"></i> Publier
+                    </button>
+                </div>
+            </div>
+            <div id="d-facebook-loader" style="display:none;font-size:12px;color:#94A3B8;">Songma rédige...</div>
+            <p id="d-facebook-text" style="font-size:12px;color:#0F172A;line-height:1.8;white-space:pre-wrap;margin:0;"></p>
+        </div>
+
+        <!-- Instagram -->
+        <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                <span style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#BE185D;">
+                    <i class="ti ti-brand-instagram" style="font-size:16px;"></i> Instagram
+                </span>
+                <div style="display:flex;gap:6px;">
+                    <button onclick="copier('d-instagram-text', this)"
+                            style="font-size:11px;padding:4px 8px;border-radius:6px;border:1px solid #E2E8F0;background:#F8FAFC;cursor:pointer;color:#64748B;font-weight:600;display:flex;align-items:center;gap:3px;">
+                        <i class="ti ti-copy"></i> Copier
+                    </button>
+                    <button onclick="ouvrirInstagram('d-instagram-text', this)"
+                            style="font-size:11px;padding:4px 8px;border-radius:6px;border:none;background:linear-gradient(135deg,#BE185D,#EA580C);cursor:pointer;color:#fff;font-weight:600;display:flex;align-items:center;gap:3px;">
+                        <i class="ti ti-brand-instagram"></i> Ouvrir
+                    </button>
+                </div>
+            </div>
+            <div id="d-instagram-loader" style="display:none;font-size:12px;color:#94A3B8;">Songma rédige...</div>
+            <p id="d-instagram-text" style="font-size:12px;color:#0F172A;line-height:1.8;white-space:pre-wrap;margin:0;"></p>
+        </div>
+
+    </div>
+
+    <!-- État vide initial -->
+    <div id="drawer-vide" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#94A3B8;padding:40px;">
+        <i class="ti ti-speakerphone" style="font-size:40px;margin-bottom:12px;"></i>
+        <p style="font-size:13px;text-align:center;">Choisissez un type de post ci-dessus<br>et Songma génère vos contenus.</p>
+    </div>
+
+</div>
+
+<script>
+const csrfToken = '{{ csrf_token }}';
+
+function ouvrirDrawerPosts() {
+    document.getElementById('drawer-posts').style.transform = 'translateX(0)';
+    document.getElementById('drawer-overlay').style.display = 'block';
+}
+
+function fermerDrawerPosts() {
+    document.getElementById('drawer-posts').style.transform = 'translateX(100%)';
+    document.getElementById('drawer-overlay').style.display = 'none';
+}
+
+async function genererPost(typePost, label, btnClique) {
+    // Highlight bouton sélectionné
+    document.querySelectorAll('.btn-type-post').forEach(b => b.style.outline = 'none');
+    btnClique.style.outline = '2px solid #4F46E5';
+
+    // Afficher zone résultats
+    document.getElementById('drawer-vide').style.display = 'none';
+    document.getElementById('drawer-resultat').style.display = 'block';
+
+    // Loaders
+    ['whatsapp', 'facebook', 'instagram'].forEach(r => {
+        document.getElementById(`d-${r}-loader`).style.display = 'block';
+        document.getElementById(`d-${r}-text`).textContent = '';
+    });
+
+    try {
+        const response = await fetch('{% url "ia:chat_api" %}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken},
+            body: JSON.stringify({
+                message: `Tu es un expert en marketing digital pour les PME africaines.
+                          Génère des posts complets et engageants pour "${label}".
+                          
+                          Règles par réseau :
+                          - WHATSAPP : 8 à 12 lignes, ton chaleureux et familier, émojis variés,
+                            prix si pertinent, appel à l'action clair
+                          - FACEBOOK : 15 à 20 lignes, accroche percutante, storytelling,
+                            description complète, appel à l'action, 5 hashtags locaux
+                          - INSTAGRAM : 10 à 15 lignes, caption dynamique,
+                            émojis à chaque ligne, 10 hashtags mélangés
+                          
+                          Utilise les données réelles de la boutique.
+                          Réponds EXACTEMENT dans ce format :
+                          
+                          WHATSAPP:
+                          [post complet]
+                          
+                          FACEBOOK:
+                          [post complet]
+                          
+                          INSTAGRAM:
+                          [post complet]`,
+                historique: [],
+            })
+        });
+
+        const data = await response.json();
+        const texte = data.reponse || '';
+
+        ['whatsapp', 'facebook', 'instagram'].forEach(r => {
+            document.getElementById(`d-${r}-loader`).style.display = 'none';
+        });
+
+        document.getElementById('d-whatsapp-text').textContent  = extraire(texte, 'WHATSAPP', 'FACEBOOK');
+        document.getElementById('d-facebook-text').textContent  = extraire(texte, 'FACEBOOK', 'INSTAGRAM');
+        document.getElementById('d-instagram-text').textContent = extraire(texte, 'INSTAGRAM', null);
+
+    } catch(e) {
+        ['whatsapp', 'facebook', 'instagram'].forEach(r => {
+            document.getElementById(`d-${r}-loader`).style.display = 'none';
+            document.getElementById(`d-${r}-text`).textContent = 'Erreur, réessayez.';
+        });
+    }
+}
+
+function extraire(texte, debut, fin) {
+    const start = texte.indexOf(debut + ':');
+    if (start === -1) return '';
+    const from = start + debut.length + 1;
+    const end  = fin ? texte.indexOf(fin + ':') : texte.length;
+    return texte.slice(from, end !== -1 ? end : texte.length).trim();
+}
+
+function copier(id, btn) {
+    const texte = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(texte).then(() => {
+        const original = btn.innerHTML;
+        btn.innerHTML = '<i class="ti ti-check"></i> Copié !';
+        btn.style.color = '#16A34A';
+        btn.style.borderColor = '#16A34A';
+        setTimeout(() => {
+            btn.innerHTML = original;
+            btn.style.color = '#64748B';
+            btn.style.borderColor = '#E2E8F0';
+        }, 2000);
+    });
+}
+
+function ouvrirWhatsApp(id) {
+    const texte = document.getElementById(id).textContent;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
+}
+
+function ouvrirFacebook(id, btn) {
+    const texte = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(texte).then(() => {
+        btn.innerHTML = '<i class="ti ti-check"></i> Copié !';
+        setTimeout(() => {
+            btn.innerHTML = '<i class="ti ti-brand-facebook"></i> Publier';
+            window.open('https://www.facebook.com/', '_blank');
+        }, 800);
+    });
+}
+
+function ouvrirInstagram(id, btn) {
+    const texte = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(texte).then(() => {
+        btn.innerHTML = '<i class="ti ti-check"></i> Copié !';
+        setTimeout(() => {
+            btn.innerHTML = '<i class="ti ti-brand-instagram"></i> Ouvrir';
+            window.open('https://www.instagram.com/', '_blank');
+        }, 800);
+    });
+}
+</script>
+<script>
+function showConfirmDialog(title, message, onConfirm) {
+  const confirmModal = document.getElementById('confirmModal');
+  const confirmOverlay = document.getElementById('confirmOverlay');
+  const confirmTitle = document.getElementById('confirmTitle');
+  const confirmMessage = document.getElementById('confirmMessage');
+  const confirmDeleteBtn = document.getElementById('confirmDelete');
+  const confirmCancelBtn = document.getElementById('confirmCancel');
+
+  confirmTitle.textContent = title || 'Confirmer la suppression';
+  confirmMessage.textContent = message || 'Cette action est irréversible.';
+  
+  confirmModal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    confirmModal.classList.add('open');
+    confirmOverlay.classList.add('open');
+  });
+
+  // Nettoyer les anciens événements
+  const newConfirmBtn = confirmDeleteBtn.cloneNode(true);
+  confirmDeleteBtn.parentNode.replaceChild(newConfirmBtn, confirmDeleteBtn);
+  
+  const newCancelBtn = confirmCancelBtn.cloneNode(true);
+  confirmCancelBtn.parentNode.replaceChild(newCancelBtn, confirmCancelBtn);
+
+  newCancelBtn.addEventListener('click', function closeConfirm() {
+    confirmModal.classList.remove('open');
+    confirmOverlay.classList.remove('open');
+    setTimeout(() => confirmModal.classList.add('hidden'), 250);
+  });
+
+  newConfirmBtn.addEventListener('click', function() {
+    if (onConfirm) onConfirm();
+    confirmModal.classList.remove('open');
+    confirmOverlay.classList.remove('open');
+    setTimeout(() => confirmModal.classList.add('hidden'), 250);
+  });
+
+  // Fermer avec Escape
+  document.addEventListener('keydown', function escHandler(e) {
+    if (e.key === 'Escape') {
+      confirmModal.classList.remove('open');
+      confirmOverlay.classList.remove('open');
+      setTimeout(() => confirmModal.classList.add('hidden'), 250);
+      document.removeEventListener('keydown', escHandler);
+    }
+  });
+}
+document.querySelectorAll('.btn-delete-campagne').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+
+    const id = this.dataset.id;
+    const nom = this.dataset.nom;
+
+    if (!id) return;
+
+    showConfirmDialog(
+      `Supprimer "${nom}" ?`,
+      `La campagne "${nom}" sera définitivement supprimée. Cette action est irréversible.`,
+      function() {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = "{% url 'communication:supprimer' 0 %}".replace('0', id);
+
+        const csrf = document.createElement('input');
+        csrf.type = 'hidden';
+        csrf.name = 'csrfmiddlewaretoken';
+        csrf.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        form.appendChild(csrf);
+
+        document.body.appendChild(form);
+        form.submit();
+      }
+    );
+  });
+});
+</script>
+{% endblock %}

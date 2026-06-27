@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Nouvelle campagne — Songma{% endblock %}
+{% block page_title %}Nouvelle campagne{% endblock %}
+{% block page_subtitle %}Créez et envoyez un message à vos clients{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 320px;gap:16px;max-width:960px;">
+
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:24px;">
+    <form method="post" id="campagne-form">
+      {% csrf_token %}
+      <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <div>
+          <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Nom de la campagne *</label>
+          <input type="text" name="nom" placeholder="Ex: Promo fin de mois" required
+                 style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:'Inter',sans-serif;">
+        </div>
+
+        <div>
+          <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Type de campagne</label>
+          <select name="type_campagne" id="type-select"
+                  style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;background:#fff;font-family:'Inter',sans-serif;">
+            {% for val, label in type_choices %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Clients ciblés</label>
+          <select name="segment_cible" id="segment-select"
+                  style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;background:#fff;font-family:'Inter',sans-serif;">
+            <option value="tous">Tous les clients ({{ nb_total }})</option>
+            <option value="vip">VIP uniquement ({{ nb_vip }})</option>
+            <option value="fidele">Clients fidèles ({{ nb_fideles }})</option>
+            <option value="nouveau">Nouveaux clients ({{ nb_nouveaux }})</option>
+            <option value="inactif">Clients inactifs ({{ nb_inactifs }})</option>
+          </select>
+        </div>
+
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+            <label style="font-size:13px;font-weight:500;color:#374151;">Message *</label>
+            <button type="button" onclick="genererMessageIA()"
+                    style="background:#EEF2FF;border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;color:#4F46E5;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:'Inter',sans-serif;">
+              <i class="ti ti-sparkles" style="font-size:13px;" aria-hidden="true"></i> Générer avec IA
+            </button>
+          </div>
+          <textarea name="message" id="message-textarea" rows="5" required
+                    placeholder="Bonjour {nom}, ..."
+                    style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;resize:none;font-family:'Inter',sans-serif;"></textarea>
+          <p style="font-size:11px;color:#94A3B8;margin-top:4px;">Utilisez <strong>{nom}</strong> pour personnaliser avec le prénom · <span id="nb-chars">0</span>/160 caractères</p>
+        </div>
+        <!-- Ajoute ce bloc juste avant le bouton "Créer la campagne" -->
+        <div>
+          <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:8px;">Canaux d'envoi *</label>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+
+            <label style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;cursor:pointer;font-size:13px;font-weight:500;color:#374151;">
+              <input type="checkbox" name="canaux" value="sms" checked style="accent-color:#6366F1;">
+              📱 SMS
+            </label>
+
+            <label style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;cursor:pointer;font-size:13px;font-weight:500;color:#374151;">
+              <input type="checkbox" name="canaux" value="email" style="accent-color:#6366F1;">
+              📧 Email
+            </label>
+
+            <label style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;cursor:pointer;font-size:13px;font-weight:500;color:#374151;opacity:.6;" title="Envoi manuel — WhatsApp s'ouvrira avec le message pré-rempli">
+              <input type="checkbox" name="canaux" value="whatsapp" style="accent-color:#25D366;">
+              💬 WhatsApp <span style="font-size:11px;color:#94A3B8;">(manuel)</span>
+            </label>
+
+          </div>
+          <p style="font-size:11px;color:#94A3B8;margin-top:6px;">WhatsApp génère des liens à ouvrir un par un — pas d'envoi automatique.</p>
+        </div>
+        <button type="submit"
+                style="background:#6366F1;color:#fff;padding:13px;border-radius:10px;font-size:14px;font-weight:600;border:none;cursor:pointer;font-family:'Inter',sans-serif;">
+          Créer la campagne
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Panneau droite : aperçu -->
+  <div style="display:flex;flex-direction:column;gap:12px;">
+
+    <!-- Aperçu téléphone -->
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:18px;">
+      <p style="font-size:12px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;">Aperçu SMS</p>
+      <div style="background:#0F172A;border-radius:14px;padding:20px 14px;">
+        <div style="background:#1E293B;border-radius:4px 10px 10px 10px;padding:10px 12px;margin-bottom:8px;">
+          <p style="font-size:11px;color:#94A3B8;margin-bottom:4px;">Songma · maintenant</p>
+          <p id="apercu-message" style="font-size:12px;color:#fff;line-height:1.6;">Votre message apparaîtra ici...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conseil IA -->
+    <div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:16px;">
+      <p style="font-size:12px;font-weight:600;color:#4F46E5;margin-bottom:6px;display:flex;align-items:center;gap:5px;">
+        <i class="ti ti-sparkles" style="font-size:14px;" aria-hidden="true"></i> Conseil IA
+      </p>
+      <p style="font-size:12px;color:#3730A3;line-height:1.6;">
+        Cliquez sur <strong>"Générer avec IA"</strong> pour créer automatiquement un message adapté à votre type de campagne et vos clients cibles.
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const textarea = document.getElementById('message-textarea');
+const apercu   = document.getElementById('apercu-message');
+const nbChars  = document.getElementById('nb-chars');
+
+textarea.addEventListener('input', () => {
+  nbChars.textContent = textarea.value.length;
+  apercu.textContent  = textarea.value || 'Votre message apparaîtra ici...';
+});
+
+async function genererMessageIA() {
+  const btn = event.target.closest('button');
+  btn.innerHTML = '<i class="ti ti-loader-2" style="font-size:13px;animation:spin 1s linear infinite;"></i> Génération...';
+  btn.disabled = true;
+
+  const type    = document.getElementById('type-select').value;
+  const segment = document.getElementById('segment-select').value;
+
+  try {
+    const resp = await fetch('{% url "communication:generer_message" %}', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+      body: JSON.stringify({type_campagne: type, segment: segment})
+    });
+    const data = await resp.json();
+    if (data.message) {
+      textarea.value    = data.message;
+      apercu.textContent = data.message;
+      nbChars.textContent = data.message.length;
+    }
+  } catch(e) {
+    alert('Erreur lors de la génération. Réessayez.');
+  }
+
+  btn.innerHTML = '<i class="ti ti-sparkles" style="font-size:13px;"></i> Générer avec IA';
+  btn.disabled  = false;
+}
+</script>
+<style>
+@keyframes spin { to { transform:rotate(360deg); } }
+</style>
+{% endblock %}

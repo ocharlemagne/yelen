@@ -1,0 +1,141 @@
+<!-- devis/templates/devis/modifier.html -->
+{% extends 'base.html' %}
+{% block title %}Modifier Devis {{ devis.numero }} — Songma{% endblock %}
+{% block page_title %}Modifier le devis {{ devis.numero }}{% endblock %}
+{% block page_subtitle %}Modifiez les informations du devis{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto;background:#fff;border-radius:16px;border:1px solid #F1F5F9;padding:32px;">
+  <form method="post" id="devisForm">
+    {% csrf_token %}
+    
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div>
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Client</label>
+        <select name="client" id="clientSelect" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <option value="">Sélectionner un client</option>
+          {% for client in clients %}
+          <option value="{{ client.id }}" {% if devis.client and devis.client.id == client.id %}selected{% endif %}>
+            {{ client.nom_complet }} - {{ client.telephone }}
+          </option>
+          {% endfor %}
+          <option value="nouveau" {% if not devis.client %}selected{% endif %}>+ Nouveau client</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Date d'expiration</label>
+        <input type="date" name="date_expiration" value="{{ devis.date_expiration|date:'Y-m-d' }}" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+      </div>
+    </div>
+
+    <div id="nouveauClient" style="display:{% if not devis.client %}block{% else %}none{% endif %};margin-top:16px;padding:16px;background:#F8FAFC;border-radius:12px;">
+      <h4 style="font-size:14px;font-weight:600;margin:0 0 12px 0;">Nouveau client</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <input type="text" name="client_nom" placeholder="Nom complet" value="{{ devis.client_nom }}" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+        <input type="text" name="client_telephone" placeholder="Téléphone" value="{{ devis.client_telephone }}" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+        <input type="email" name="client_email" placeholder="Email" value="{{ devis.client_email }}" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+        <input type="text" name="client_adresse" placeholder="Adresse" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+      </div>
+    </div>
+
+    <div style="margin-top:20px;">
+      <h4 style="font-size:14px;font-weight:600;margin:0 0 12px 0;">Lignes du devis</h4>
+      <div id="lignesContainer">
+        {% for ligne in devis.lignes.all %}
+        <div class="ligne-devis" style="display:grid;grid-template-columns:2fr 1fr 0.5fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;">
+          <input type="text" name="nom_produit_{{ forloop.counter0 }}" value="{{ ligne.nom_produit }}" placeholder="Nom du produit" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <input type="number" name="quantite_{{ forloop.counter0 }}" value="{{ ligne.quantite|floatformat:0 }}" placeholder="Qté" step="0.01" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <input type="number" name="prix_{{ forloop.counter0 }}" value="{{ ligne.prix_unitaire|floatformat:0 }}" placeholder="Prix" step="0.01" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <span class="sous-total" style="font-weight:600;">{{ ligne.sous_total|floatformat:0 }} FCFA</span>
+          <button type="button" class="btn-supprimer-ligne" style="background:#FEE2E2;border:none;border-radius:12px;padding:8px 12px;color:#EF4444;cursor:pointer;">×</button>
+        </div>
+        {% empty %}
+        <div class="ligne-devis" style="display:grid;grid-template-columns:2fr 1fr 0.5fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;">
+          <input type="text" name="nom_produit_0" placeholder="Nom du produit" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <input type="number" name="quantite_0" placeholder="Qté" value="1" step="0.01" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <input type="number" name="prix_0" placeholder="Prix" step="0.01" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <span class="sous-total" style="font-weight:600;">0 FCFA</span>
+          <button type="button" class="btn-supprimer-ligne" style="background:#FEE2E2;border:none;border-radius:12px;padding:8px 12px;color:#EF4444;cursor:pointer;">×</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" id="ajouterLigne" class="btn-ghost" style="margin-top:8px;font-size:13px;padding:6px 14px;">
+        <i class="ti ti-plus"></i> Ajouter une ligne
+      </button>
+    </div>
+
+    <div style="margin-top:20px;">
+      <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Remise (%)</label>
+      <input type="number" name="remise" value="{{ devis.remise|floatformat:0 }}" step="0.01" style="width:200px;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+    </div>
+
+    <div style="margin-top:20px;">
+      <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Notes</label>
+      <textarea name="note" rows="3" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">{{ devis.note }}</textarea>
+    </div>
+
+    <div style="margin-top:24px;display:flex;gap:12px;justify-content:flex-end;">
+      <a href="{% url 'devis:detail' devis.pk %}" class="btn-ghost">Annuler</a>
+      <button type="submit" class="btn-primary">
+        <i class="ti ti-save"></i> Sauvegarder les modifications
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+// Gestion des lignes
+let ligneCount = {{ devis.lignes.count|default:1 }};
+
+document.getElementById('ajouterLigne').addEventListener('click', function() {
+  const container = document.getElementById('lignesContainer');
+  const newLigne = document.createElement('div');
+  newLigne.className = 'ligne-devis';
+  newLigne.style.cssText = 'display:grid;grid-template-columns:2fr 1fr 0.5fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center;';
+  newLigne.innerHTML = `
+    <input type="text" name="nom_produit_${ligneCount}" placeholder="Nom du produit" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+    <input type="number" name="quantite_${ligneCount}" placeholder="Qté" value="1" step="0.01" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+    <input type="number" name="prix_${ligneCount}" placeholder="Prix" step="0.01" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+    <span class="sous-total" style="font-weight:600;">0 FCFA</span>
+    <button type="button" class="btn-supprimer-ligne" style="background:#FEE2E2;border:none;border-radius:12px;padding:8px 12px;color:#EF4444;cursor:pointer;">×</button>
+  `;
+  container.appendChild(newLigne);
+  ligneCount++;
+});
+
+// Gestion du client
+document.getElementById('clientSelect').addEventListener('change', function() {
+  const nouveau = document.getElementById('nouveauClient');
+  if (this.value === 'nouveau') {
+    nouveau.style.display = 'block';
+  } else {
+    nouveau.style.display = 'none';
+  }
+});
+
+// Calcul automatique du sous-total
+document.addEventListener('input', function(e) {
+  if (e.target.matches('input[name*="quantite"], input[name*="prix"]')) {
+    const ligne = e.target.closest('.ligne-devis');
+    if (ligne) {
+      const qte = parseFloat(ligne.querySelector('input[name*="quantite"]').value) || 0;
+      const prix = parseFloat(ligne.querySelector('input[name*="prix"]').value) || 0;
+      const totalSpan = ligne.querySelector('.sous-total');
+      if (totalSpan) {
+        totalSpan.textContent = (qte * prix).toLocaleString() + ' FCFA';
+      }
+    }
+  }
+});
+
+// Suppression de ligne
+document.addEventListener('click', function(e) {
+  if (e.target.closest('.btn-supprimer-ligne')) {
+    const container = document.getElementById('lignesContainer');
+    if (container.children.length > 1) {
+      e.target.closest('.ligne-devis').remove();
+    }
+  }
+});
+</script>
+{% endblock %}

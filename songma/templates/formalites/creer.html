@@ -1,0 +1,167 @@
+<!-- formalites/templates/formalites/creer.html -->
+{% extends 'base.html' %}
+{% block title %}Nouvelle démarche — Songma{% endblock %}
+{% block page_title %}Nouvelle démarche administrative{% endblock %}
+{% block page_subtitle %}Ajoutez une nouvelle démarche à suivre{% endblock %}
+
+{% block content %}
+
+<div style="max-width:700px;margin:0 auto;">
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:16px;padding:32px;">
+    
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;">
+      <div style="width:48px;height:48px;background:#EEF2FF;border-radius:12px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-building" style="font-size:24px;color:#6366F1;"></i>
+      </div>
+      <div>
+        <h3 style="font-size:18px;font-weight:700;color:#0F172A;margin:0;">Nouvelle démarche</h3>
+        <p style="font-size:13px;color:#94A3B8;margin:0;">Suivez vos formalités administratives</p>
+      </div>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      
+      <!-- Catégorie -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">
+          Catégorie <span style="color:#EF4444;">*</span>
+        </label>
+        <select name="categorie" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;font-size:14px;" required>
+          <option value="">Sélectionner une catégorie</option>
+          <option value="creation">Création d'entreprise</option>
+          <option value="registre">Registre de commerce</option>
+          <option value="impots">Déclaration fiscale</option>
+          <option value="cnss">CNSS / Sécurité sociale</option>
+          <option value="patente">Patente / Licence</option>
+          <option value="autres">Autres démarches</option>
+        </select>
+      </div>
+
+      <!-- Titre -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">
+          Titre <span style="color:#EF4444;">*</span>
+        </label>
+        <input type="text" name="titre" placeholder="Ex: Immatriculation au registre de commerce" 
+               style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;font-size:14px;" required>
+      </div>
+
+      <!-- Description -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">
+          Description <span style="color:#EF4444;">*</span>
+        </label>
+        <textarea name="description" rows="4" placeholder="Décrivez la démarche à effectuer..." 
+                  style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;font-size:14px;" required></textarea>
+      </div>
+
+      <!-- Statut -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Statut</label>
+        <select name="statut" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;font-size:14px;">
+          <option value="a_faire">À faire</option>
+          <option value="en_cours">En cours</option>
+          <option value="termine">Terminé</option>
+          <option value="bloque">Bloqué</option>
+        </select>
+      </div>
+
+      <!-- Date limite -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Date limite</label>
+        <input type="date" name="date_limite" 
+               style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;font-size:14px;">
+      </div>
+
+      <!-- Documents requis -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Documents requis</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" name="documents" value="Pièce d'identité">
+            <span>Pièce d'identité</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" name="documents" value="Extrait RCCM">
+            <span>Extrait RCCM</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" name="documents" value="Attestation CNSS">
+            <span>Attestation CNSS</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" name="documents" value="NIF">
+            <span>NIF</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" name="documents" value="Quittance de patente">
+            <span>Quittance de patente</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;font-size:13px;">
+            <input type="checkbox" name="documents" value="Autre">
+            <span>Autre</span>
+          </div>
+        </div>
+        <input type="text" name="documents_autres" placeholder="Autres documents (séparés par des virgules)" 
+               style="width:100%;margin-top:8px;padding:8px;border:1.5px solid #E2E8F0;border-radius:12px;font-size:13px;">
+      </div>
+
+      <!-- Notes -->
+      <div style="margin-bottom:20px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Notes</label>
+        <textarea name="notes" rows="2" placeholder="Informations complémentaires..." 
+                  style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;font-size:14px;"></textarea>
+      </div>
+
+      <!-- Boutons -->
+      <div style="display:flex;gap:12px;">
+        <a href="{% url 'formalites:liste' %}" class="btn-ghost" style="flex:1;justify-content:center;text-decoration:none;">
+          Annuler
+        </a>
+        <button type="submit" class="btn-primary" style="flex:2;justify-content:center;">
+          <i class="ti ti-plus"></i> Créer la démarche
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<style>
+.btn-primary {
+  background: #4F46E5;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-primary:hover {
+  background: #4338CA;
+}
+
+.btn-ghost {
+  background: #fff;
+  color: #1E293B;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  border: 1px solid #E2E8F0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-ghost:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+</style>
+{% endblock %}

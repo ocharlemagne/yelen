@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Rapports — Songma{% endblock %}
+{% block page_title %}Rapports & Analyses{% endblock %}
+{% block page_subtitle %}Vue d'ensemble de votre activité{% endblock %}
+
+{% block content %}
+
+<!-- Stats globales -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Ventes ce mois</p>
+      <div style="width:32px;height:32px;background:#F0FDF4;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-trending-up" style="font-size:15px;color:#10B981;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:22px;font-weight:700;color:#0F172A;">{{ total_mois|floatformat:0 }} <span style="font-size:12px;font-weight:400;">FCFA</span></p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Cette semaine</p>
+      <div style="width:32px;height:32px;background:#EEF2FF;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-calendar-week" style="font-size:15px;color:#6366F1;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:22px;font-weight:700;color:#0F172A;">{{ total_semaine|floatformat:0 }} <span style="font-size:12px;font-weight:400;">FCFA</span></p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Clients</p>
+      <div style="width:32px;height:32px;background:#FFF7ED;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-users" style="font-size:15px;color:#F97316;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:22px;font-weight:700;color:#0F172A;">{{ nb_clients }}</p>
+    <p style="font-size:11px;color:#94A3B8;margin-top:3px;">{{ nb_vip }} VIP · {{ nb_inactifs }} inactifs</p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Campagnes</p>
+      <div style="width:32px;height:32px;background:#FDF2F8;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-message-2" style="font-size:15px;color:#A855F7;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:22px;font-weight:700;color:#0F172A;">{{ nb_campagnes }}</p>
+    <p style="font-size:11px;color:#94A3B8;margin-top:3px;">envoyées</p>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:14px;">
+
+  <!-- Graphique ventes 7 jours -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;">
+    <p style="font-size:13px;font-weight:600;color:#0F172A;margin-bottom:16px;">
+      <i class="ti ti-chart-bar" style="font-size:14px;color:#6366F1;margin-right:6px;vertical-align:-2px;" aria-hidden="true"></i>
+      Ventes — 7 derniers jours
+    </p>
+    {% with max_val=ventes_semaine.0.total %}
+    <div style="display:flex;align-items:flex-end;gap:8px;height:120px;">
+      {% for jour in ventes_semaine %}
+      {% with pct=jour.total|default:1 %}
+      <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;">
+        <p style="font-size:9px;color:#94A3B8;writing-mode:initial;white-space:nowrap;">
+          {% if jour.total > 0 %}{{ jour.total|floatformat:0 }}{% endif %}
+        </p>
+        <div style="width:100%;background:#EEF2FF;border-radius:6px 6px 0 0;
+          height:{% if jour.total > 0 %}{% widthratio jour.total 1 1 %}{% else %}4{% endif %}px;
+          min-height:4px;max-height:90px;
+          background:{% if forloop.last %}#6366F1{% else %}#C7D2FE{% endif %};">
+        </div>
+        <p style="font-size:10px;color:#94A3B8;">{{ jour.jour }}</p>
+      </div>
+      {% endwith %}
+      {% endfor %}
+    </div>
+    {% endwith %}
+  </div>
+
+  <!-- Moyens de paiement -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;">
+    <p style="font-size:13px;font-weight:600;color:#0F172A;margin-bottom:16px;">
+      <i class="ti ti-credit-card" style="font-size:14px;color:#6366F1;margin-right:6px;vertical-align:-2px;" aria-hidden="true"></i>
+      Moyens de paiement
+    </p>
+    {% for moyen in par_moyen %}
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+        <span style="font-size:12px;font-weight:500;color:#0F172A;">{{ moyen.moyen_paiement|capfirst }}</span>
+        <span style="font-size:12px;font-weight:600;color:#6366F1;">{{ moyen.total|floatformat:0 }} FCFA</span>
+      </div>
+      <div style="background:#F1F5F9;border-radius:99px;height:6px;overflow:hidden;">
+        <div style="background:#6366F1;height:100%;border-radius:99px;width:{{ moyen.nb|floatformat:0 }}0%;max-width:100%;"></div>
+      </div>
+    </div>
+    {% empty %}
+    <p style="font-size:13px;color:#94A3B8;text-align:center;padding:20px 0;">Aucune vente enregistrée</p>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- Rapport IA + Exports -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+
+  <!-- Rapport IA -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+      <p style="font-size:13px;font-weight:600;color:#0F172A;">
+        <i class="ti ti-sparkles" style="font-size:14px;color:#6366F1;margin-right:6px;vertical-align:-2px;" aria-hidden="true"></i>
+        Rapport IA de votre activité
+      </p>
+      <button onclick="genererRapport()"
+              id="btn-rapport"
+              style="background:#EEF2FF;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;color:#4F46E5;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;">
+        <i class="ti ti-sparkles" style="font-size:13px;" aria-hidden="true"></i> Générer
+      </button>
+    </div>
+    <div id="rapport-contenu" style="background:#F8FAFC;border-radius:10px;padding:14px;min-height:100px;">
+      <p style="font-size:13px;color:#94A3B8;text-align:center;padding:20px 0;">
+        Cliquez sur "Générer" pour obtenir une analyse IA complète de votre boutique.
+      </p>
+    </div>
+  </div>
+
+  <!-- Exports -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;">
+    <p style="font-size:13px;font-weight:600;color:#0F172A;margin-bottom:14px;">
+      <i class="ti ti-download" style="font-size:14px;color:#6366F1;margin-right:6px;vertical-align:-2px;" aria-hidden="true"></i>
+      Exports Excel
+    </p>
+
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <a href="{% url 'rapports:export_clients' %}"
+         style="display:flex;align-items:center;gap:12px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:14px 16px;text-decoration:none;">
+        <div style="width:36px;height:36px;background:#DCFCE7;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="ti ti-users" style="font-size:17px;color:#16A34A;" aria-hidden="true"></i>
+        </div>
+        <div style="flex:1;">
+          <p style="font-size:13px;font-weight:600;color:#166534;">Exporter les clients</p>
+          <p style="font-size:11px;color:#16A34A;">{{ nb_clients }} clients · Format Excel</p>
+        </div>
+        <i class="ti ti-download" style="font-size:16px;color:#16A34A;" aria-hidden="true"></i>
+      </a>
+
+      <a href="{% url 'rapports:export_ventes' %}"
+         style="display:flex;align-items:center;gap:12px;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:14px 16px;text-decoration:none;">
+        <div style="width:36px;height:36px;background:#E0E7FF;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="ti ti-receipt" style="font-size:17px;color:#4338CA;" aria-hidden="true"></i>
+        </div>
+        <div style="flex:1;">
+          <p style="font-size:13px;font-weight:600;color:#3730A3;">Exporter les ventes</p>
+          <p style="font-size:11px;color:#4338CA;">{{ nb_ventes }} ventes · Format Excel</p>
+        </div>
+        <i class="ti ti-download" style="font-size:16px;color:#4338CA;" aria-hidden="true"></i>
+      </a>
+
+      {% if produits_rupture %}
+      <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:12px 16px;">
+        <p style="font-size:12px;font-weight:600;color:#991B1B;margin-bottom:6px;">
+          <i class="ti ti-alert-triangle" style="font-size:13px;margin-right:4px;" aria-hidden="true"></i>
+          {{ produits_rupture.count }} produit{{ produits_rupture.count|pluralize }} en rupture
+        </p>
+        {% for p in produits_rupture %}
+        <p style="font-size:11px;color:#991B1B;">· {{ p.nom }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+async function genererRapport() {
+  const btn     = document.getElementById('btn-rapport');
+  const contenu = document.getElementById('rapport-contenu');
+
+  btn.innerHTML = '<i class="ti ti-loader-2" style="animation:spin 1s linear infinite;font-size:13px;"></i> Analyse en cours...';
+  btn.disabled  = true;
+  contenu.innerHTML = '<p style="font-size:13px;color:#6366F1;text-align:center;padding:20px 0;">L\'IA analyse votre boutique...</p>';
+
+  try {
+    const resp = await fetch('{% url "rapports:rapport_ia" %}', {
+      headers: {'X-CSRFToken': '{{ csrf_token }}'}
+    });
+    const data = await resp.json();
+
+    // Formater le texte avec des sauts de ligne
+    const texte = data.rapport.replace(/\n/g, '<br>');
+    contenu.innerHTML = `<p style="font-size:13px;color:#0F172A;line-height:1.8;">${texte}</p>`;
+  } catch(e) {
+    contenu.innerHTML = '<p style="font-size:13px;color:#EF4444;">Erreur lors de la génération. Réessayez.</p>';
+  }
+
+  btn.innerHTML = '<i class="ti ti-sparkles" style="font-size:13px;"></i> Régénérer';
+  btn.disabled  = false;
+}
+</script>
+<style>
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+{% endblock %}

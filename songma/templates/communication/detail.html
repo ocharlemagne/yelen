@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}{{ campagne.nom }} — Songma{% endblock %}
+{% block page_title %}{{ campagne.nom }}{% endblock %}
+{% block page_subtitle %}{{ campagne.get_type_campagne_display }} · {{ campagne.nb_destinataires }} destinataires{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:900px;">
+
+  <!-- Destinataires -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+    <div style="padding:14px 18px;border-bottom:1px solid #F8FAFC;display:flex;align-items:center;justify-content:space-between;">
+      <p style="font-size:13px;font-weight:600;color:#0F172A;">Destinataires ({{ nb_total }})</p>
+      {% if campagne.statut == 'brouillon' %}
+         <form method="post" action="{% url 'communication:envoyer' campagne.pk %}">
+          {% csrf_token %}
+          <!-- Canaux pré-cochés depuis la campagne, décochables -->
+          <div style="margin-bottom:10px;">
+            <p style="font-size:11px;font-weight:600;color:#94A3B8;margin-bottom:8px;">CANAUX D'ENVOI</p>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:#374151;">
+                <input type="checkbox" name="canaux" value="sms"
+                      {% if 'sms' in campagne.canaux %}checked{% endif %}
+                      style="accent-color:#6366F1;width:15px;height:15px;">
+                📱 SMS
+              </label>
+
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:#374151;">
+                <input type="checkbox" name="canaux" value="email"
+                      {% if 'email' in campagne.canaux %}checked{% endif %}
+                      style="accent-color:#6366F1;width:15px;height:15px;">
+                📧 Email
+              </label>
+
+              <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;color:#374151;">
+                <input type="checkbox" name="canaux" value="whatsapp"
+                      {% if 'whatsapp' in campagne.canaux %}checked{% endif %}
+                      style="accent-color:#25D366;width:15px;height:15px;">
+                💬 WhatsApp <span style="font-size:11px;color:#94A3B8;">(manuel)</span>
+              </label>
+
+            </div>
+          </div>
+          <button type="submit"
+                  style="background:#6366F1;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:'Inter',sans-serif;">
+            <i class="ti ti-send" aria-hidden="true"></i> Envoyer maintenant
+          </button>
+        </form> 
+        
+      {% else %}
+        <span style="background:#DCFCE7;color:#166534;font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;">
+          <i class="ti ti-check" aria-hidden="true"></i> Envoyée le {{ campagne.date_envoi|date:"d/m/Y" }}
+        </span>
+      {% endif %}
+    </div>
+    {% for client in clients_cibles %}
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid #F8FAFC;">
+      <div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;" class="seg-{{ client.segment }}">
+        {{ client.initiales }}
+      </div>
+      <div style="flex:1;">
+        <p style="font-size:13px;font-weight:500;color:#0F172A;">{{ client.nom_complet }}</p>
+        <p style="font-size:11px;color:#94A3B8;">{{ client.telephone }}</p>
+      </div>
+      <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:5px;" class="seg-{{ client.segment }}">
+        {{ client.get_segment_display }}
+      </span>
+    </div>
+    {% endfor %}
+    {% if nb_total > 20 %}
+    <div style="padding:12px 18px;text-align:center;">
+      <p style="font-size:12px;color:#94A3B8;">+ {{ nb_total|add:"-20" }} autres destinataires</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Infos + message -->
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:16px 18px;">
+      <p style="font-size:12px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;">Message</p>
+      <div style="background:#F8FAFC;border-radius:10px;padding:12px 14px;">
+        <p style="font-size:13px;color:#0F172A;line-height:1.7;">{{ campagne.message }}</p>
+      </div>
+      <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:12px;color:#94A3B8;">
+        <span>{{ campagne.message|length }} caractères</span>
+        <span>Segment : {{ campagne.segment_cible|default:"Tous" }}</span>
+      </div>
+    </div>
+
+    <a href="{% url 'communication:liste' %}"
+       style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:11px;text-align:center;font-size:13px;color:#64748B;text-decoration:none;display:block;">
+      ← Retour aux campagnes
+    </a>
+  </div>
+  <!-- Canaux utilisés -->
+  {% if campagne.statut == 'envoyee' %}
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:16px 18px;">
+    <p style="font-size:12px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px;">Canaux utilisés</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;background:#EEF2FF;color:#4338CA;">📱 SMS</span>
+      <!-- Affiche uniquement si des emails ont été envoyés -->
+      {% if campagne.nb_emails_envoyes %}
+      <span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;background:#F0FDF4;color:#166534;">📧 Email</span>
+      {% endif %}
+      {% if liens_whatsapp %}
+      <span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;background:#F0FFF4;color:#15803D;">💬 WhatsApp</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Section WhatsApp liens manuels -->
+  {% if liens_whatsapp %}
+  <div style="background:#fff;border:1px solid #DCFCE7;border-radius:14px;overflow:hidden;">
+    <div style="padding:14px 18px;border-bottom:1px solid #F0FDF4;display:flex;align-items:center;justify-content:space-between;">
+      <p style="font-size:13px;font-weight:600;color:#0F172A;">
+        💬 WhatsApp — envoi manuel
+        <span style="font-size:11px;font-weight:400;color:#94A3B8;margin-left:6px;">{{ liens_whatsapp|length }} contacts</span>
+      </p>
+      <span style="font-size:11px;color:#64748B;background:#F8FAFC;padding:4px 10px;border-radius:6px;">Cliquez pour ouvrir</span>
+    </div>
+
+    {% for item in liens_whatsapp %}
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid #F8FAFC;">
+      <div style="flex:1;">
+        <p style="font-size:13px;font-weight:500;color:#0F172A;">{{ item.client }}</p>
+        <p style="font-size:11px;color:#94A3B8;">{{ item.telephone }}</p>
+      </div>
+      <a href="{{ item.lien }}" target="_blank" rel="noopener"
+        style="background:#25D366;color:#fff;font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;text-decoration:none;display:flex;align-items:center;gap:5px;white-space:nowrap;">
+        <i class="ti ti-brand-whatsapp" aria-hidden="true"></i> Ouvrir →
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  </div>
+{% endblock %}

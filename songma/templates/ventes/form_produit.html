@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}{{ titre }} — Songma{% endblock %}
+{% block page_title %}{{ titre }}{% endblock %}
+{% block page_subtitle %}Gérez votre catalogue produits{% endblock %}
+
+{% block content %}
+<div style="max-width:580px;">
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:28px;">
+    <form method="post">
+      {% csrf_token %}
+      <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div style="grid-column:1/-1;">
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Nom du produit *</label>
+            <input type="text" name="nom" value="{{ produit.nom|default:'' }}" placeholder="Ex: Pagne wax 6 yards" required
+                   style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:'Inter',sans-serif;">
+          </div>
+
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Prix d'achat (FCFA)</label>
+            <input type="number" name="prix_achat" value="{{ produit.prix_achat|default:0 }}" min="0"
+                   style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:'Inter',sans-serif;">
+          </div>
+
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Prix de vente (FCFA) *</label>
+            <input type="number" name="prix_vente" value="{{ produit.prix_vente|default:'' }}" min="0" required
+                   style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:'Inter',sans-serif;">
+          </div>
+
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Stock actuel</label>
+            <input type="number" name="stock_actuel" value="{{ produit.stock_actuel|default:0 }}" min="0" step="0.01"
+                   style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:'Inter',sans-serif;">
+          </div>
+
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Stock minimum (alerte)</label>
+            <input type="number" name="stock_minimum" value="{{ produit.stock_minimum|default:0 }}" min="0" step="0.01"
+                   style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:'Inter',sans-serif;">
+          </div>
+
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Unité</label>
+            <select name="unite" style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;background:#fff;font-family:'Inter',sans-serif;">
+              {% for val, label in unite_choices %}
+              <option value="{{ val }}" {% if produit.unite == val %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          {% if categories %}
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Catégorie</label>
+            <select name="categorie_id" style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;background:#fff;font-family:'Inter',sans-serif;">
+              <option value="">— Sans catégorie —</option>
+              {% for cat in categories %}
+              <option value="{{ cat.pk }}" {% if produit.categorie_id == cat.pk %}selected{% endif %}>{{ cat.nom }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Référence</label>
+            <input type="text" name="reference" value="{{ produit.reference|default:'' }}" placeholder="Ex: REF-001"
+                   style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;font-family:'Inter',sans-serif;">
+          </div>
+
+          <div style="grid-column:1/-1;">
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Description</label>
+            <textarea name="description" rows="2" placeholder="Description optionnelle..."
+                      style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;resize:none;font-family:'Inter',sans-serif;">{{ produit.description|default:'' }}</textarea>
+          </div>
+        </div>
+
+        <!-- Aperçu marge -->
+        <div id="apercu-marge" style="background:#F8FAFC;border-radius:10px;padding:12px 16px;display:none;">
+          <p style="font-size:12px;color:#64748B;">Marge estimée : <strong id="marge-val" style="color:#10B981;"></strong></p>
+        </div>
+
+        <div style="display:flex;gap:10px;padding-top:4px;">
+          <button type="submit"
+                  style="flex:1;background:#6366F1;color:#fff;padding:12px;border-radius:10px;font-size:14px;font-weight:600;border:none;cursor:pointer;font-family:'Inter',sans-serif;">
+            {% if produit %}Enregistrer{% else %}Ajouter le produit{% endif %}
+          </button>
+          <a href="{% url 'ventes:produits' %}"
+             style="padding:12px 20px;border:1.5px solid #E5E7EB;border-radius:10px;font-size:14px;color:#64748B;text-decoration:none;display:flex;align-items:center;">
+            Annuler
+          </a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const achatInput = document.querySelector('[name="prix_achat"]');
+const venteInput = document.querySelector('[name="prix_vente"]');
+const apercu = document.getElementById('apercu-marge');
+const margeVal = document.getElementById('marge-val');
+
+function calcMarge() {
+  const achat = parseFloat(achatInput.value) || 0;
+  const vente = parseFloat(venteInput.value) || 0;
+  if (achat > 0 && vente > 0) {
+    const marge = ((vente - achat) / achat * 100).toFixed(0);
+    margeVal.textContent = marge + '%';
+    margeVal.style.color = marge >= 0 ? '#10B981' : '#EF4444';
+    apercu.style.display = 'block';
+  }
+}
+
+achatInput.addEventListener('input', calcMarge);
+venteInput.addEventListener('input', calcMarge);
+calcMarge();
+</script>
+{% endblock %}

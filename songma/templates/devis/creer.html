@@ -1,0 +1,143 @@
+<!-- devis/templates/devis/creer.html -->
+{% extends 'base.html' %}
+{% block title %}Nouveau Devis — Songma{% endblock %}
+{% block page_title %}Créer un devis{% endblock %}
+{% block page_subtitle %}Remplissez les informations du devis{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto;background:#fff;border-radius:16px;border:1px solid #F1F5F9;padding:32px;">
+  <form method="post" id="devisForm">
+    {% csrf_token %}
+    
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div>
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Client</label>
+        <select name="client" id="clientSelect" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <option value="">Sélectionner un client</option>
+          {% for client in clients %}
+          <option value="{{ client.id }}">{{ client.nom_complet }} - {{ client.telephone }}</option>
+          {% endfor %}
+          <option value="nouveau">+ Nouveau client</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Date d'expiration</label>
+        <input type="date" name="date_expiration" value="{{ date_expiration }}" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+      </div>
+    </div>
+
+    <div id="nouveauClient" style="display:none;margin-top:16px;padding:16px;background:#F8FAFC;border-radius:12px;">
+      <h4 style="font-size:14px;font-weight:600;margin:0 0 12px 0;">Nouveau client</h4>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <input type="text" name="client_nom" placeholder="Nom complet" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+        <input type="text" name="client_telephone" placeholder="Téléphone" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+        <input type="email" name="client_email" placeholder="Email" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+        <input type="text" name="client_adresse" placeholder="Adresse" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+      </div>
+    </div>
+
+    <div style="margin-top:20px;">
+      <h4 style="font-size:14px;font-weight:600;margin:0 0 12px 0;">Lignes du devis</h4>
+      <div id="lignesContainer">
+        <div class="ligne-devis" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:8px;">
+          <select name="produit_0" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+            <option value="">Sélectionner un produit</option>
+            {% for produit in produits %}
+            <option value="{{ produit.id }}" data-prix="{{ produit.prix_vente }}">{{ produit.nom }} - {{ produit.prix_vente }} FCFA</option>
+            {% endfor %}
+          </select>
+          <input type="number" name="quantite_0" placeholder="Qté" value="1" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <input type="number" name="prix_0" placeholder="Prix" style="padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <span class="sous-total" style="display:flex;align-items:center;font-weight:600;">0 FCFA</span>
+          <button type="button" class="btn-supprimer-ligne" style="background:#FEE2E2;border:none;border-radius:12px;padding:0 12px;color:#EF4444;cursor:pointer;">×</button>
+        </div>
+      </div>
+      <button type="button" id="ajouterLigne" class="btn-ghost" style="margin-top:8px;font-size:13px;padding:6px 14px;">
+        <i class="ti ti-plus"></i> Ajouter une ligne
+      </button>
+    </div>
+
+    <div style="margin-top:20px;">
+      <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Remise (%)</label>
+      <input type="number" name="remise" value="0" step="0.01" style="width:200px;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+    </div>
+
+    <div style="margin-top:20px;">
+      <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Notes</label>
+      <textarea name="note" rows="3" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;"></textarea>
+    </div>
+
+    <div style="margin-top:24px;display:flex;gap:12px;justify-content:flex-end;">
+      <button type="submit" name="action" value="brouillon" class="btn-ghost">Sauvegarder brouillon</button>
+      <button type="submit" name="action" value="envoyer" class="btn-primary">
+        <i class="ti ti-send"></i> Envoyer le devis
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+// Gestion des lignes
+let ligneCount = 1;
+
+document.getElementById('ajouterLigne').addEventListener('click', function() {
+  const container = document.getElementById('lignesContainer');
+  const newLigne = container.children[0].cloneNode(true);
+  const index = ligneCount++;
+  
+  // Mettre à jour les noms des champs
+  newLigne.querySelectorAll('[name]').forEach(el => {
+    el.name = el.name.replace(/\d+$/, index);
+    el.value = '';
+  });
+  
+  // Réinitialiser le prix
+  newLigne.querySelector('select').value = '';
+  newLigne.querySelector('input[name*="quantite"]').value = 1;
+  newLigne.querySelector('input[name*="prix"]').value = '';
+  newLigne.querySelector('.sous-total').textContent = '0 FCFA';
+  
+  container.appendChild(newLigne);
+});
+
+// Gestion du client
+document.getElementById('clientSelect').addEventListener('change', function() {
+  const nouveau = document.getElementById('nouveauClient');
+  if (this.value === 'nouveau') {
+    nouveau.style.display = 'block';
+  } else {
+    nouveau.style.display = 'none';
+  }
+});
+
+// Calcul automatique du sous-total
+document.addEventListener('input', function(e) {
+  if (e.target.matches('input[name*="quantite"], input[name*="prix"]')) {
+    const ligne = e.target.closest('.ligne-devis');
+    const qte = parseFloat(ligne.querySelector('input[name*="quantite"]').value) || 0;
+    const prix = parseFloat(ligne.querySelector('input[name*="prix"]').value) || 0;
+    ligne.querySelector('.sous-total').textContent = (qte * prix).toLocaleString() + ' FCFA';
+  }
+});
+
+// Auto-remplissage du prix
+document.addEventListener('change', function(e) {
+  if (e.target.matches('select[name*="produit"]')) {
+    const ligne = e.target.closest('.ligne-devis');
+    const prix = e.target.selectedOptions[0]?.dataset.prix || '';
+    ligne.querySelector('input[name*="prix"]').value = prix;
+    ligne.querySelector('input[name*="prix"]').dispatchEvent(new Event('input'));
+  }
+});
+
+// Suppression de ligne
+document.addEventListener('click', function(e) {
+  if (e.target.closest('.btn-supprimer-ligne')) {
+    const container = document.getElementById('lignesContainer');
+    if (container.children.length > 1) {
+      e.target.closest('.ligne-devis').remove();
+    }
+  }
+});
+</script>
+{% endblock %}

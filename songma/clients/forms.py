@@ -1,5 +1,5 @@
 from django import forms
-from .models import Client, Transaction
+from .models import Client, Vente
 
 
 class ClientForm(forms.ModelForm):
@@ -15,12 +15,37 @@ class ClientForm(forms.ModelForm):
         }
 
 
-class TransactionForm(forms.ModelForm):
+class VenteForm(forms.ModelForm):
     class Meta:
-        model = Transaction
-        fields = ['montant', 'produit', 'moyen_paiement', 'notes']
+        model = Vente
+        fields = ['montant_total', 'moyen_paiement', 'statut', 'notes']
         widgets = {
-            'montant': forms.NumberInput(attrs={'placeholder': 'Ex: 15000'}),
-            'produit': forms.TextInput(attrs={'placeholder': 'Ex: Pagne wax 6 yards'}),
-            'notes': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Notes...'}),
+            'montant_total': forms.NumberInput(attrs={
+                'class': 'w-full border rounded-lg px-3 py-2',
+                'placeholder': 'Montant en FCFA',
+                'min': '0',
+            }),
+            'moyen_paiement': forms.Select(attrs={
+                'class': 'w-full border rounded-lg px-3 py-2',
+            }),
+            'statut': forms.Select(attrs={
+                'class': 'w-full border rounded-lg px-3 py-2',
+            }),
+            'notes': forms.Textarea(attrs={
+                'class': 'w-full border rounded-lg px-3 py-2',
+                'rows': 3,
+                'placeholder': 'Notes (optionnel)',
+            }),
         }
+        labels = {
+            'montant_total': 'Montant',
+            'moyen_paiement': 'Moyen de paiement',
+            'statut': 'Statut',
+            'notes': 'Notes',
+        }
+
+    def clean_montant_total(self):
+        montant = self.cleaned_data['montant_total']
+        if montant <= 0:
+            raise forms.ValidationError("Le montant doit être supérieur à zéro.")
+        return montant

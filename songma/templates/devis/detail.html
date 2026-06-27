@@ -1,0 +1,217 @@
+<!-- devis/templates/devis/detail.html -->
+{% extends 'base.html' %}
+{% load devis_extras %}
+{% block title %}Devis {{ devis.numero }} — Songma{% endblock %}
+{% block page_title %}Devis {{ devis.numero }}{% endblock %}
+{% block page_subtitle %}Détail du devis{% endblock %}
+
+{% block content %}
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
+
+  <!-- Colonne principale -->
+  <div>
+
+    <!-- Informations générales -->
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:24px;margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:start;">
+        <div>
+          <h2 style="font-size:20px;font-weight:700;color:#0F172A;margin:0;">{{ devis.numero }}</h2>
+          <p style="font-size:13px;color:#64748B;margin:4px 0;">
+            Créé le {{ devis.date_creation|date:"d/m/Y H:i" }}
+            {% if devis.date_envoi %}
+            • Envoyé le {{ devis.date_envoi|date:"d/m/Y H:i" }}
+            {% endif %}
+          </p>
+        </div>
+        <span style="padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;
+          {% if devis.statut == 'brouillon' %}background:#F1F5F9;color:#64748B;
+          {% elif devis.statut == 'envoye' %}background:#DBEAFE;color:#1E40AF;
+          {% elif devis.statut == 'accepte' %}background:#DCFCE7;color:#166534;
+          {% elif devis.statut == 'refuse' %}background:#FEE2E2;color:#991B1B;
+          {% else %}background:#EEF2FF;color:#6366F1;{% endif %}">
+          {{ devis.get_statut_display }}
+        </span>
+      </div>
+      
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #F1F5F9;">
+        <div>
+          <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0;">Client</p>
+          <p style="font-size:14px;font-weight:500;color:#0F172A;margin:2px 0;">{{ devis.client_nom }}</p>
+          <p style="font-size:12px;color:#64748B;margin:0;">{{ devis.client_telephone }}</p>
+          {% if devis.client_email %}
+          <p style="font-size:12px;color:#64748B;margin:0;">{{ devis.client_email }}</p>
+          {% endif %}
+        </div>
+        <div>
+          <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0;">Date d'expiration</p>
+          <p style="font-size:14px;font-weight:500;color:{% if devis.date_expiration < now %}#EF4444{% else %}#0F172A{% endif %};margin:2px 0;">
+            {{ devis.date_expiration|date:"d/m/Y" }}
+            {% if devis.date_expiration < now %}
+            <span style="font-size:11px;color:#EF4444;">(Expiré)</span>
+            {% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lignes du devis -->
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#F8FAFC;">
+          <tr>
+            <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;">Produit</th>
+            <th style="text-align:center;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;">Qté</th>
+            <th style="text-align:right;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;">Prix unit.</th>
+            <th style="text-align:right;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ligne in devis.lignes.all %}
+          <tr style="border-top:1px solid #F8FAFC;">
+            <td style="padding:12px 18px;">
+              <div>
+                <div style="font-weight:500;color:#0F172A;">{{ ligne.nom_produit }}</div>
+                {% if ligne.description %}
+                <div style="font-size:11px;color:#94A3B8;">{{ ligne.description }}</div>
+                {% endif %}
+              </div>
+            </td>
+            <td style="padding:12px 18px;text-align:center;">{{ ligne.quantite|floatformat:0 }}</td>
+            <td style="padding:12px 18px;text-align:right;">{{ ligne.prix_unitaire|floatformat:0 }} FCFA</td>
+            <td style="padding:12px 18px;text-align:right;font-weight:600;">{{ ligne.sous_total|floatformat:0 }} FCFA</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot style="border-top:2px solid #F1F5F9;">
+          <tr>
+            <td colspan="3" style="padding:12px 18px;text-align:right;font-weight:600;">Sous-total</td>
+            <td style="padding:12px 18px;text-align:right;font-weight:600;">{{ devis.total_ht|floatformat:0 }} FCFA</td>
+          </tr>
+          {% if devis.remise > 0 %}
+          <tr>
+            <td colspan="3" style="padding:4px 18px;text-align:right;font-weight:500;color:#10B981;">Remise ({{ devis.remise|floatformat:0 }}%)</td>
+            <td style="padding:4px 18px;text-align:right;font-weight:500;color:#10B981;">-{{ devis.total_ht|floatformat:0|add:devis.montant_total|floatformat:0 }} FCFA</td>
+          </tr>
+          {% endif %}
+          <tr style="border-top:1px solid #F1F5F9;">
+            <td colspan="3" style="padding:12px 18px;text-align:right;font-weight:700;font-size:16px;color:#0F172A;">Total</td>
+            <td style="padding:12px 18px;text-align:right;font-weight:700;font-size:16px;color:#6366F1;">{{ devis.montant_total|floatformat:0 }} FCFA</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Notes -->
+    {% if devis.note %}
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:16px 20px;margin-top:16px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0 0 4px 0;">Notes</p>
+      <p style="font-size:13px;color:#64748B;margin:0;">{{ devis.note }}</p>
+    </div>
+    {% endif %}
+    
+    {% if devis.conditions %}
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:16px 20px;margin-top:8px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0 0 4px 0;">Conditions</p>
+      <p style="font-size:13px;color:#64748B;margin:0;">{{ devis.conditions }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Colonne droite - Actions -->
+  <div>
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;position:sticky;top:20px;">
+      <h4 style="font-size:14px;font-weight:600;color:#0F172A;margin:0 0 12px 0;">Actions</h4>
+      
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% if devis.statut == 'brouillon' %}
+        <a href="{% url 'devis:modifier' devis.pk %}" class="btn-ghost" style="justify-content:center;text-align:center;">
+          <i class="ti ti-edit"></i> Modifier
+        </a>
+        <a href="{% url 'devis:envoyer' devis.pk %}" class="btn-primary" style="justify-content:center;text-align:center;">
+          <i class="ti ti-send"></i> Envoyer le devis
+        </a>
+        {% endif %}
+        
+        {% if devis.statut == 'envoye' %}
+        <a href="{% url 'devis:accepter' devis.pk %}" class="btn-primary" style="justify-content:center;text-align:center;background:#10B981;">
+          <i class="ti ti-check"></i> Accepter
+        </a>
+        <a href="{% url 'devis:refuser' devis.pk %}" class="btn-ghost" style="justify-content:center;text-align:center;color:#EF4444;border-color:#FEE2E2;">
+          <i class="ti ti-x"></i> Refuser
+        </a>
+        <a href="{% url 'devis:transforme_vente' devis.pk %}" class="btn-primary" style="justify-content:center;text-align:center;background:#6366F1;">
+          <i class="ti ti-arrow-right"></i> Transformer en vente
+        </a>
+        {% endif %}
+        
+        {% if devis.statut == 'accepte' %}
+        <a href="{% url 'devis:transforme_vente' devis.pk %}" class="btn-primary" style="justify-content:center;text-align:center;">
+          <i class="ti ti-arrow-right"></i> Transformer en vente
+        </a>
+        {% endif %}
+        
+        <a href="{% url 'devis:pdf' devis.pk %}" class="btn-ghost" style="justify-content:center;text-align:center;" target="_blank">
+          <i class="ti ti-file-pdf"></i> Exporter en PDF
+        </a>
+        
+        <a href="{% url 'devis:imprimer' devis.pk %}" class="btn-ghost" style="justify-content:center;text-align:center;" target="_blank">
+          <i class="ti ti-printer"></i> Imprimer
+        </a>
+        
+        <button onclick="if(confirm('Supprimer ce devis ?')) document.getElementById('deleteForm').submit();" 
+                style="background:#FEF2F2;border:1px solid #FEE2E2;border-radius:12px;padding:10px;color:#EF4444;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <i class="ti ti-trash"></i> Supprimer
+        </button>
+        <form id="deleteForm" method="post" action="{% url 'devis:supprimer' devis.pk %}" style="display:none;">
+          {% csrf_token %}
+        </form>
+      </div>
+      
+      <!-- Historique des statuts -->
+      <div style="margin-top:16px;padding-top:16px;border-top:1px solid #F1F5F9;">
+        <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0 0 8px 0;">Historique</p>
+        <div style="font-size:12px;color:#64748B;">
+          <div>✅ Créé le {{ devis.date_creation|date:"d/m/Y H:i" }}</div>
+          {% if devis.date_envoi %}
+          <div>📤 Envoyé le {{ devis.date_envoi|date:"d/m/Y H:i" }}</div>
+          {% endif %}
+          {% if devis.statut == 'accepte' %}
+          <div>✅ Accepté</div>
+          {% endif %}
+          {% if devis.statut == 'refuse' %}
+          <div>❌ Refusé</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Statistiques rapides -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px;">
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:14px 18px;text-align:center;">
+    <p style="font-size:11px;color:#94A3B8;margin:0;">Total produits</p>
+    <p style="font-size:18px;font-weight:700;color:#0F172A;margin:4px 0;">{{ devis.lignes.count }}</p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:14px 18px;text-align:center;">
+    <p style="font-size:11px;color:#94A3B8;margin:0;">Quantité totale</p>
+    <p style="font-size:18px;font-weight:700;color:#0F172A;margin:4px 0;">
+      {{ quantite_totale|floatformat:0 }}
+    </p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:14px 18px;text-align:center;">
+    <p style="font-size:11px;color:#94A3B8;margin:0;">Remise</p>
+    <p style="font-size:18px;font-weight:700;color:{% if devis.remise > 0 %}#10B981{% else %}#94A3B8{% endif %};margin:4px 0;">
+      {{ devis.remise|floatformat:0 }}%
+    </p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:14px 18px;text-align:center;">
+    <p style="font-size:11px;color:#94A3B8;margin:0;">Âge du devis</p>
+    <p style="font-size:18px;font-weight:700;color:#0F172A;margin:4px 0;">
+      {{ devis.date_creation|timesince }}
+    </p>
+  </div>
+</div>
+
+{% endblock %}

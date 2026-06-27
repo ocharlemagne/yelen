@@ -1,0 +1,446 @@
+{% extends 'base.html' %}
+{% block title %}Produits — Songma{% endblock %}
+{% block page_title %}Produits & Stock{% endblock %}
+{% block page_subtitle %}Gérez votre catalogue et votre inventaire{% endblock %}
+
+{% block extra_head %}
+<style>
+  .stat-mini {
+    background:#fff;
+    border:1px solid #F1F5F9;
+    border-radius:12px;
+    padding:14px 18px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .stat-mini-icon {
+    width:38px;height:38px;border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .search-input-wrap {
+    position:relative;
+    flex:1;
+    min-width:180px;
+  }
+  .search-input-wrap i {
+    position:absolute;left:12px;top:50%;transform:translateY(-50%);
+    color:#94A3B8;font-size:15px;pointer-events:none;
+  }
+  .search-input-wrap input {
+    padding-left:36px !important;
+  }
+  #import-modal {
+    display:none;
+    position:fixed;inset:0;z-index:50;
+    background:rgba(15,23,42,.45);
+    align-items:center;justify-content:center;
+  }
+  #import-modal.open { display:flex; }
+  .import-box {
+    background:#fff;border-radius:18px;
+    padding:28px 32px;width:100%;max-width:480px;
+    box-shadow:0 20px 60px rgba(0,0,0,.12);
+  }
+  .drop-zone {
+    border:2px dashed #C7D2FE;border-radius:12px;
+    padding:28px;text-align:center;cursor:pointer;
+    transition:all .2s;background:#F8FAFC;
+  }
+  .drop-zone:hover,.drop-zone.over { border-color:#4F46E5;background:#EEF2FF; }
+  .pill-filter {
+    padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;
+    border:1.5px solid #E2E8F0;background:#fff;color:#64748B;
+    cursor:pointer;transition:all .15s;
+  }
+  .pill-filter.active,.pill-filter:hover {
+    background:#EEF2FF;border-color:#A5B4FC;color:#4F46E5;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Stats ──────────────────────────────────────────── -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;">
+
+  <div class="stat-mini">
+    <div class="stat-mini-icon" style="background:#EEF2FF;">
+      <i class="ti ti-package" style="color:#6366F1;font-size:18px;"></i>
+    </div>
+    <div>
+      <p style="font-size:11px;color:#94A3B8;font-weight:600;margin:0;text-transform:uppercase;letter-spacing:.04em;">Total produits</p>
+      <p style="font-size:20px;font-weight:700;color:#0F172A;margin:0;">{{ nb_total }}</p>
+    </div>
+  </div>
+
+  <div class="stat-mini">
+    <div class="stat-mini-icon" style="background:#DCFCE7;">
+      <i class="ti ti-circle-check" style="color:#16A34A;font-size:18px;"></i>
+    </div>
+    <div>
+      <p style="font-size:11px;color:#94A3B8;font-weight:600;margin:0;text-transform:uppercase;letter-spacing:.04em;">En stock</p>
+      <p style="font-size:20px;font-weight:700;color:#0F172A;margin:0;">{{ nb_en_stock }}</p>
+    </div>
+  </div>
+
+  <div class="stat-mini">
+    <div class="stat-mini-icon" style="background:#FEE2E2;">
+      <i class="ti ti-alert-triangle" style="color:#EF4444;font-size:18px;"></i>
+    </div>
+    <div>
+      <p style="font-size:11px;color:#94A3B8;font-weight:600;margin:0;text-transform:uppercase;letter-spacing:.04em;">Rupture</p>
+      <p style="font-size:20px;font-weight:700;color:#EF4444;margin:0;">{{ nb_rupture }}</p>
+    </div>
+  </div>
+
+  <div class="stat-mini">
+    <div class="stat-mini-icon" style="background:#FEF3C7;">
+      <i class="ti ti-coins" style="color:#D97706;font-size:18px;"></i>
+    </div>
+    <div>
+      <p style="font-size:11px;color:#94A3B8;font-weight:600;margin:0;text-transform:uppercase;letter-spacing:.04em;">Valeur stock</p>
+      <p style="font-size:20px;font-weight:700;color:#0F172A;margin:0;">{{ valeur_stock|floatformat:0 }} <span style="font-size:11px;font-weight:500;color:#94A3B8;">FCFA</span></p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Toolbar ─────────────────────────────────────────── -->
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+
+  <!-- Recherche -->
+  <div class="search-input-wrap" style="max-width:300px;">
+    <i class="ti ti-search"></i>
+    <input type="text" id="searchInput" placeholder="Rechercher un produit…" oninput="filterTable()">
+  </div>
+
+  <!-- Filtres rapides -->
+  <button class="pill-filter active" onclick="setFilter('tous',this)">Tous</button>
+  <button class="pill-filter" onclick="setFilter('stock',this)">En stock</button>
+  <button class="pill-filter" onclick="setFilter('rupture',this)">Rupture</button>
+
+  <!-- Spacer -->
+  <div style="flex:1;"></div>
+
+  <!-- Importer -->
+  <button onclick="document.getElementById('import-modal').classList.add('open')"
+          class="btn-ghost" style="font-size:13px;gap:6px;padding:8px 14px;">
+    <i class="ti ti-file-import" style="font-size:15px;"></i> Importer CSV
+  </button>
+
+  <!-- Ajouter -->
+  <a href="{% url 'ventes:ajouter_produit' %}"
+     style="background:#6366F1;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;font-weight:600;text-decoration:none;display:flex;align-items:center;gap:7px;">
+    <i class="ti ti-plus" aria-hidden="true"></i> Nouveau produit
+  </a>
+</div>
+
+<!-- ── Table ───────────────────────────────────────────── -->
+<div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+  {% if produits %}
+  <table id="prodTable" style="width:100%;border-collapse:collapse;">
+    <thead style="background:#F8FAFC;">
+      <tr>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Produit</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Prix vente</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Stock</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Statut</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Marge</th>
+        <th style="padding:11px 18px;"></th>
+      </tr>
+    </thead>
+    <tbody id="prodTbody">
+      {% for produit in produits %}
+      <tr class="prod-row" data-nom="{{ produit.nom|lower }}" data-statut="{% if produit.est_en_rupture %}rupture{% else %}stock{% endif %}" style="border-top:1px solid #F8FAFC;">
+        <td style="padding:12px 18px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:34px;height:34px;background:#EEF2FF;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+              <i class="ti ti-package" style="font-size:16px;color:#6366F1;"></i>
+            </div>
+            <div>
+              <p style="font-size:13px;font-weight:600;color:#0F172A;margin:0;" class="prod-nom">{{ produit.nom }}</p>
+              <p style="font-size:11px;color:#94A3B8;margin:0;">{{ produit.reference|default:"—" }} · {{ produit.get_unite_display }}</p>
+            </div>
+          </div>
+        </td>
+        <td style="padding:12px 18px;font-size:13px;font-weight:600;color:#0F172A;">{{ produit.prix_vente|floatformat:0 }} FCFA</td>
+        <td style="padding:12px 18px;">
+          <span style="font-size:13px;font-weight:600;color:{% if produit.est_en_rupture %}#EF4444{% else %}#0F172A{% endif %};">
+            {{ produit.stock_actuel|floatformat:0 }} {{ produit.get_unite_display }}
+          </span>
+          <p style="font-size:11px;color:#94A3B8;margin:0;">min. {{ produit.stock_minimum|floatformat:0 }}</p>
+        </td>
+        <td style="padding:12px 18px;">
+          {% if produit.est_en_rupture %}
+            <span style="background:#FEE2E2;color:#991B1B;font-size:11px;font-weight:600;padding:3px 9px;border-radius:5px;">Rupture</span>
+          {% else %}
+            <span style="background:#DCFCE7;color:#166534;font-size:11px;font-weight:600;padding:3px 9px;border-radius:5px;">En stock</span>
+          {% endif %}
+        </td>
+        <td style="padding:12px 18px;font-size:13px;font-weight:600;color:{% if produit.marge > 0 %}#10B981{% else %}#EF4444{% endif %};">
+          {{ produit.marge|floatformat:0 }}%
+        </td>
+        {% comment %} <td style="padding:12px 18px;text-align:right;">
+          <a href="{% url 'ventes:modifier_produit' produit.pk %}"
+             style="font-size:12px;color:#6366F1;font-weight:600;text-decoration:none;">Modifier →</a>
+
+          <button type="button" class="btn-delete-produit"
+                  data-id="{{ produit.pk }}" data-nom="{{ produit.nom }}"
+                  style="background:none;border:none;color:#EF4444;cursor:pointer;padding:4px;display:flex;align-items:center;"
+                  title="Supprimer">
+            <i class="ti ti-trash" style="font-size:16px;" aria-hidden="true"></i>
+          </button>
+        </td> {% endcomment %}
+        <td style="padding:12px 18px;text-align:right;">
+          <div style="display:flex;align-items:center;gap:4px;justify-content:flex-end;">
+            <a href="{% url 'ventes:modifier_produit' produit.pk %}"
+              style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;color:#64748B;text-decoration:none;transition:all 0.2s;"
+              onmouseover="this.style.background='#EEF2FF';this.style.color='#6366F1'"
+              onmouseout="this.style.background='transparent';this.style.color='#64748B'"
+              title="Modifier">
+              <i class="ti ti-edit" style="font-size:16px;"></i>
+            </a>
+            <button type="button" 
+                    class="btn-delete-produit"
+                    data-id="{{ produit.pk }}" 
+                    data-nom="{{ produit.nom|escapejs }}"
+                    style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:none;border-radius:8px;background:transparent;color:#94A3B8;cursor:pointer;transition:all 0.2s;"
+                    onmouseover="this.style.background='#FEE2E2';this.style.color='#EF4444'"
+                    onmouseout="this.style.background='transparent';this.style.color='#94A3B8'"
+                    title="Supprimer">
+              <i class="ti ti-trash" style="font-size:16px;"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <!-- Résultat vide après filtre -->
+  <div id="emptySearch" style="display:none;padding:40px;text-align:center;">
+    <i class="ti ti-search-off" style="font-size:32px;color:#E2E8F0;display:block;margin-bottom:8px;"></i>
+    <p style="font-size:13px;color:#94A3B8;">Aucun produit ne correspond à votre recherche.</p>
+  </div>
+
+  {% else %}
+  <div style="padding:60px;text-align:center;">
+    <i class="ti ti-package" style="font-size:40px;color:#E2E8F0;display:block;margin-bottom:12px;"></i>
+    <p style="font-size:14px;color:#94A3B8;">Aucun produit enregistré.</p>
+    <a href="{% url 'ventes:ajouter_produit' %}" style="font-size:13px;color:#6366F1;font-weight:600;text-decoration:none;margin-top:8px;display:inline-block;">Ajouter le premier produit →</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Modal Import CSV ────────────────────────────────── -->
+<div id="import-modal">
+  <div class="import-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div>
+        <p style="font-size:16px;font-weight:700;color:#0F172A;margin:0;">Importer des produits</p>
+        <p style="font-size:12px;color:#94A3B8;margin:0;">Fichier CSV · colonnes requises ci-dessous</p>
+      </div>
+      <button onclick="closeImport()" style="background:#F1F5F9;border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:18px;color:#64748B;">×</button>
+    </div>
+
+    <!-- Format attendu -->
+    <div style="background:#F8FAFC;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:11px;color:#64748B;line-height:1.7;">
+      <strong style="color:#0F172A;">Colonnes attendues (ordre libre) :</strong><br>
+      <code style="background:#EEF2FF;color:#4F46E5;padding:1px 5px;border-radius:4px;">nom</code>
+      <code style="background:#EEF2FF;color:#4F46E5;padding:1px 5px;border-radius:4px;">prix_vente</code>
+      <code style="background:#EEF2FF;color:#4F46E5;padding:1px 5px;border-radius:4px;">prix_achat</code>
+      <code style="background:#EEF2FF;color:#4F46E5;padding:1px 5px;border-radius:4px;">stock_actuel</code>
+      <code style="background:#EEF2FF;color:#4F46E5;padding:1px 5px;border-radius:4px;">stock_minimum</code>
+      <code style="background:#EEF2FF;color:#4F46E5;padding:1px 5px;border-radius:4px;">unite</code>
+      <code style="background:#EEF2FF;color:#4F46E5;padding:1px 5px;border-radius:4px;">reference</code>
+      (optionnel)
+    </div>
+
+    <!-- Zone drop -->
+    <form method="post" action="{% url 'ventes:importer_produits' %}" enctype="multipart/form-data" id="importForm">
+      {% csrf_token %}
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('csvFile').click()">
+        <i class="ti ti-file-text" style="font-size:32px;color:#A5B4FC;display:block;margin-bottom:8px;"></i>
+        <p style="font-size:13px;font-weight:600;color:#475569;margin:0;">Glissez votre fichier CSV ici</p>
+        <p style="font-size:11px;color:#94A3B8;margin:4px 0 0;">ou cliquez pour sélectionner</p>
+        <p id="fileName" style="font-size:12px;color:#6366F1;font-weight:600;margin:8px 0 0;display:none;"></p>
+      </div>
+      <input type="file" id="csvFile" name="fichier_csv" accept=".csv" style="display:none;" onchange="showFileName(this)">
+
+      <!-- Séparateur -->
+      <div style="margin-top:12px;display:flex;align-items:center;gap:10px;">
+        <label style="font-size:12px;font-weight:600;color:#475569;white-space:nowrap;">Séparateur :</label>
+        <select name="separateur" style="width:auto;padding:6px 10px !important;font-size:12px;border-radius:8px;">
+          <option value=",">Virgule  ,</option>
+          <option value=";">Point-virgule  ;</option>
+          <option value="	">Tabulation</option>
+        </select>
+        <a href="{% url 'ventes:template_csv' %}" style="font-size:11px;color:#6366F1;font-weight:600;text-decoration:none;margin-left:auto;">
+          <i class="ti ti-download" style="font-size:12px;"></i> Télécharger le modèle
+        </a>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:18px;">
+        <button type="button" onclick="closeImport()" class="btn-ghost" style="flex:1;justify-content:center;">Annuler</button>
+        <button type="submit" class="btn-primary" style="flex:1;justify-content:center;" id="importBtn" disabled>
+          <i class="ti ti-upload"></i> Importer
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// ── Recherche & filtre ────────────────────────────────
+let activeFilter = 'tous';
+
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const rows = document.querySelectorAll('.prod-row');
+  let visible = 0;
+  rows.forEach(row => {
+    const nom = row.dataset.nom || '';
+    const statut = row.dataset.statut;
+    const matchSearch = nom.includes(q);
+    const matchFilter = activeFilter === 'tous' || statut === activeFilter;
+    if (matchSearch && matchFilter) {
+      row.style.display = '';
+      visible++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+  document.getElementById('emptySearch').style.display = visible === 0 ? 'block' : 'none';
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.pill-filter').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  filterTable();
+}
+
+// ── Import CSV modal ──────────────────────────────────
+function closeImport() {
+  document.getElementById('import-modal').classList.remove('open');
+}
+
+function showFileName(input) {
+  const label = document.getElementById('fileName');
+  const btn = document.getElementById('importBtn');
+  if (input.files.length) {
+    label.textContent = input.files[0].name;
+    label.style.display = 'block';
+    btn.disabled = false;
+  }
+}
+
+// Drag & drop
+const dz = document.getElementById('dropZone');
+if (dz) {
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault();
+    dz.classList.remove('over');
+    const f = e.dataTransfer.files[0];
+    if (f && f.name.endsWith('.csv')) {
+      const input = document.getElementById('csvFile');
+      // Transfer via DataTransfer
+      const dt = new DataTransfer();
+      dt.items.add(f);
+      input.files = dt.files;
+      showFileName(input);
+    }
+  });
+}
+
+// Fermer en cliquant hors de la box
+document.getElementById('import-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeImport();
+});
+
+function showConfirmDialog(title, message, onConfirm) {
+  const confirmModal = document.getElementById('confirmModal');
+  const confirmOverlay = document.getElementById('confirmOverlay');
+  const confirmTitle = document.getElementById('confirmTitle');
+  const confirmMessage = document.getElementById('confirmMessage');
+  const confirmDeleteBtn = document.getElementById('confirmDelete');
+  const confirmCancelBtn = document.getElementById('confirmCancel');
+
+  confirmTitle.textContent = title || 'Confirmer la suppression';
+  confirmMessage.textContent = message || 'Cette action est irréversible.';
+  
+  confirmModal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    confirmModal.classList.add('open');
+    confirmOverlay.classList.add('open');
+  });
+
+  // Nettoyer les anciens événements
+  const newConfirmBtn = confirmDeleteBtn.cloneNode(true);
+  confirmDeleteBtn.parentNode.replaceChild(newConfirmBtn, confirmDeleteBtn);
+  
+  const newCancelBtn = confirmCancelBtn.cloneNode(true);
+  confirmCancelBtn.parentNode.replaceChild(newCancelBtn, confirmCancelBtn);
+
+  newCancelBtn.addEventListener('click', function closeConfirm() {
+    confirmModal.classList.remove('open');
+    confirmOverlay.classList.remove('open');
+    setTimeout(() => confirmModal.classList.add('hidden'), 250);
+  });
+
+  newConfirmBtn.addEventListener('click', function() {
+    if (onConfirm) onConfirm();
+    confirmModal.classList.remove('open');
+    confirmOverlay.classList.remove('open');
+    setTimeout(() => confirmModal.classList.add('hidden'), 250);
+  });
+
+  // Fermer avec Escape
+  document.addEventListener('keydown', function escHandler(e) {
+    if (e.key === 'Escape') {
+      confirmModal.classList.remove('open');
+      confirmOverlay.classList.remove('open');
+      setTimeout(() => confirmModal.classList.add('hidden'), 250);
+      document.removeEventListener('keydown', escHandler);
+    }
+  });
+}
+document.querySelectorAll('.btn-delete-produit').forEach(btn => {
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+
+    const id = this.dataset.id;
+    const nom = this.dataset.nom;
+
+    if (!id) return;
+
+    showConfirmDialog(
+      `Supprimer "${nom}" ?`,
+      `Le produit "${nom}" sera définitivement supprimée. Cette action est irréversible.`,
+      function() {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = "{% url 'ventes:supprimer_produit' 0 %}".replace('0', id);
+
+        const csrf = document.createElement('input');
+        csrf.type = 'hidden';
+        csrf.name = 'csrfmiddlewaretoken';
+        csrf.value = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        form.appendChild(csrf);
+
+        document.body.appendChild(form);
+        form.submit();
+      }
+    );
+  });
+});
+
+</script>
+{% endblock %}

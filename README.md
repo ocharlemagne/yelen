@@ -1,66 +1,21 @@
-.
-├── main.py
-├── pyproject.toml
-├── README.md
-├── songma
-│   ├── clients
-│   │   ├── admin.py
-│   │   ├── apps.py
-│   │   ├── __init__.py
-│   │   ├── migrations
-│   │   │   └── __init__.py
-│   │   ├── models.py
-│   │   ├── tests.py
-│   │   └── views.py
-│   ├── communication
-│   │   ├── admin.py
-│   │   ├── apps.py
-│   │   ├── __init__.py
-│   │   ├── migrations
-│   │   │   └── __init__.py
-│   │   ├── models.py
-│   │   ├── tests.py
-│   │   └── views.py
-│   ├── dashboard
-│   │   ├── admin.py
-│   │   ├── apps.py
-│   │   ├── __init__.py
-│   │   ├── migrations
-│   │   │   └── __init__.py
-│   │   ├── models.py
-│   │   ├── tests.py
-│   │   └── views.py
-│   ├── db.sqlite3
-│   ├── ia
-│   │   ├── admin.py
-│   │   ├── apps.py
-│   │   ├── __init__.py
-│   │   ├── migrations
-│   │   │   └── __init__.py
-│   │   ├── models.py
-│   │   ├── tests.py
-│   │   └── views.py
-│   ├── manage.py
-│   ├── rapports
-│   │   ├── admin.py
-│   │   ├── apps.py
-│   │   ├── __init__.py
-│   │   ├── migrations
-│   │   │   └── __init__.py
-│   │   ├── models.py
-│   │   ├── tests.py
-│   │   └── views.py
-│   └── songma
-│       ├── asgi.py
-│       ├── __init__.py
-│       ├── __pycache__
-│       │   ├── __init__.cpython-312.pyc
-│       │   ├── settings.cpython-312.pyc
-│       │   ├── urls.cpython-312.pyc
-│       │   └── wsgi.cpython-312.pyc
-│       ├── settings.py
-│       ├── urls.py
-│       └── wsgi.py
-└── uv.lock
+# les taches a faire
+Afficher le statut (free/preemium) de l'utilisateur connecte
+Premium rediriger vers l'API de YengaPay
+Generer un devis grace a un prompt
+Simuler l'interface de messages automatiquement(auto-reply)
+Enrichir le system_prompt (pour connaitre les clients de la boutique)
+Responsivite
 
-14 directories, 50 files
+10h30 : Meet + Hebergement + PowerPoint
+
+18h15-20h30
+21h: Envoie + Repetition
+
+Dimanche:
+15h presentation 
+
+
+
+
+
+

@@ -1,0 +1,128 @@
+<!-- formalites/templates/formalites/detail.html -->
+{% extends 'base.html' %}
+{% block title %}{{ demarche.titre }} — Songma{% endblock %}
+{% block page_title %}{{ demarche.titre }}{% endblock %}
+{% block page_subtitle %}{{ demarche.get_categorie_display }}{% endblock %}
+
+{% block content %}
+
+<div style="max-width:900px;margin:0 auto;">
+  
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
+
+    <!-- Colonne principale -->
+    <div>
+      <!-- Description -->
+      <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;margin-bottom:16px;">
+        <p style="font-size:14px;color:#64748B;margin:0;line-height:1.6;">{{ demarche.description }}</p>
+      </div>
+
+      <!-- Étapes -->
+      <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;">
+        <h4 style="font-size:14px;font-weight:600;color:#0F172A;margin:0 0 12px 0;">
+          <i class="ti ti-list-check" style="color:#6366F1;"></i> Étapes
+        </h4>
+        
+        {% if demarche.etapes.all %}
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          {% for etape in demarche.etapes.all %}
+          <div style="display:flex;align-items:center;gap:12px;padding:8px 12px;background:#F8FAFC;border-radius:8px;">
+            <div style="width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+              {% if etape.est_termine %}background:#DCFCE7;color:#166534;{% else %}background:#F1F5F9;color:#94A3B8;{% endif %}">
+              {% if etape.est_termine %}
+              <i class="ti ti-check" style="font-size:14px;"></i>
+              {% else %}
+              <span style="font-size:12px;font-weight:600;">{{ forloop.counter }}</span>
+              {% endif %}
+            </div>
+            <div style="flex:1;">
+              <div style="font-size:13px;font-weight:500;{% if etape.est_termine %}color:#166534;{% else %}color:#0F172A;{% endif %}">
+                {{ etape.nom }}
+              </div>
+              {% if etape.description %}
+              <div style="font-size:11px;color:#94A3B8;">{{ etape.description }}</div>
+              {% endif %}
+            </div>
+            {% if not etape.est_termine %}
+            <a href="{% url 'formalites:valider_etape' demarche.pk etape.pk %}" 
+               style="font-size:11px;color:#6366F1;text-decoration:none;font-weight:600;">
+              Valider →
+            </a>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p style="font-size:13px;color:#94A3B8;text-align:center;padding:20px 0;">Aucune étape définie pour cette démarche.</p>
+        {% endif %}
+        
+        <a href="{% url 'formalites:ajouter_etape' demarche.pk %}" class="btn-ghost" style="margin-top:12px;font-size:12px;padding:6px 14px;text-decoration:none;display:inline-flex;align-items:center;gap:6px;">
+          <i class="ti ti-plus"></i> Ajouter une étape
+        </a>
+      </div>
+    </div>
+
+    <!-- Colonne droite -->
+    <div>
+      <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:20px;position:sticky;top:20px;">
+        
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0;">Statut</p>
+            <span style="padding:4px 12px;border-radius:6px;font-size:13px;font-weight:600;
+              {% if demarche.statut == 'a_faire' %}background:#F1F5F9;color:#64748B;
+              {% elif demarche.statut == 'en_cours' %}background:#DBEAFE;color:#1E40AF;
+              {% elif demarche.statut == 'termine' %}background:#DCFCE7;color:#166534;
+              {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+              {{ demarche.get_statut_display }}
+            </span>
+          </div>
+
+          <div>
+            <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0;">Date limite</p>
+            <p style="font-size:13px;font-weight:500;color:{% if demarche.date_limite and demarche.date_limite < now %}#EF4444{% else %}#0F172A{% endif %};margin:0;">
+              {{ demarche.date_limite|date:"d/m/Y"|default:"Non définie" }}
+            </p>
+          </div>
+
+          <div>
+            <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0;">Documents requis</p>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">
+              {% for doc in demarche.documents %}
+              <span style="background:#F1F5F9;padding:2px 8px;border-radius:4px;font-size:11px;color:#64748B;">
+                <i class="ti ti-file"></i> {{ doc }}
+              </span>
+              {% empty %}
+              <span style="font-size:12px;color:#94A3B8;">Aucun document</span>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div style="border-top:1px solid #F1F5F9;padding-top:12px;">
+            <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;margin:0 0 4px 0;">Actions</p>
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <a href="{% url 'formalites:modifier' demarche.pk %}" class="btn-ghost" style="justify-content:center;text-decoration:none;font-size:12px;padding:6px;">
+                <i class="ti ti-edit"></i> Modifier
+              </a>
+              <form method="post" action="{% url 'formalites:supprimer' demarche.pk %}" 
+                    onsubmit="return confirm('Supprimer cette démarche ?')">
+                {% csrf_token %}
+                <button type="submit" style="width:100%;background:#FEF2F2;border:1px solid #FEE2E2;border-radius:8px;padding:6px;color:#EF4444;font-weight:600;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px;">
+                  <i class="ti ti-trash"></i> Supprimer
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid #F1F5F9;padding-top:12px;font-size:11px;color:#94A3B8;">
+            <p style="margin:0;">Créé le {{ demarche.date_creation|date:"d/m/Y" }}</p>
+            {% if demarche.date_completion %}
+            <p style="margin:0;">Terminé le {{ demarche.date_completion|date:"d/m/Y" }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

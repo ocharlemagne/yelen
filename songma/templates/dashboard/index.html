@@ -6,14 +6,14 @@
 {% block content %}
 
 <!-- Boutons topbar actions -->
-{% block page_actions %}
+{% comment %} {% block page_actions %}
 <div style="display:flex;gap:8px;">
   <a href="{% url 'clients:liste' %}" style="background:#EEF2FF;border-radius:9px;padding:8px 14px;display:flex;align-items:center;gap:7px;text-decoration:none;">
     <i class="ti ti-sparkles" style="font-size:15px;color:#6366F1;" aria-hidden="true"></i>
     <span style="font-size:13px;font-weight:600;color:#4F46E5;">Conseil IA</span>
   </a>
 </div>
-{% endblock %}
+{% endblock %} {% endcomment %}
 
 <!-- STATS -->
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
@@ -92,14 +92,14 @@
     </div>
     {% endif %}
 
-    {% for tx in dernieres_transactions %}
+    {% for vente in dernieres_ventes %}
     <div style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #F8FAFC;">
       <div style="width:36px;height:36px;border-radius:9px;background:#DCFCE7;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
         <i class="ti ti-cash" style="font-size:15px;color:#16A34A;" aria-hidden="true"></i>
       </div>
       <div style="flex:1;">
-        <p style="font-size:13px;font-weight:500;color:#0F172A;">{{ tx.client.nom_complet }} — {{ tx.montant|floatformat:0 }} FCFA</p>
-        <p style="font-size:11px;color:#94A3B8;margin-top:1px;">{{ tx.get_moyen_paiement_display }} · {{ tx.date|timesince }} ago</p>
+        <p style="font-size:13px;font-weight:500;color:#0F172A;">{{ vente.client.nom_complet }} — {{ vente.montant_total|floatformat:0 }} FCFA</p>
+        <p style="font-size:11px;color:#94A3B8;margin-top:1px;">{{ vente.get_moyen_paiement_display }} · {{ vente.date|timesince }} ago</p>
       </div>
       <span style="font-size:11px;background:#DCFCE7;color:#166534;padding:3px 8px;border-radius:5px;font-weight:600;">Payé</span>
     </div>
@@ -206,3 +206,4 @@
 </div>
 
 {% endblock %}
+

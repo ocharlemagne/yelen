@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}{{ titre }} — Songma{% endblock %}
+{% block page_title %}{{ titre }}{% endblock %}
+{% block page_subtitle %}Configurez les informations de votre boutique{% endblock %}
+
+{% block content %}
+<div style="max-width:560px;">
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:28px;">
+    <form method="post">
+      {% csrf_token %}
+      <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <div>
+          <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Nom de la boutique *</label>
+          <input type="text" name="nom" value="{{ boutique.nom|default:'' }}" placeholder="Ex: Boutique Mariama" required
+                 style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;">
+        </div>
+
+        <div>
+          <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Type d'activité *</label>
+          <select name="type_activite" style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;background:#fff;">
+            {% for val, label in type_choices %}
+              <option value="{{ val }}" {% if boutique.type_activite == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Pays</label>
+            <select name="pays" style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;background:#fff;">
+              <option {% if boutique.pays == 'Burkina Faso' %}selected{% endif %}>Burkina Faso</option>
+              <option {% if boutique.pays == 'Sénégal' %}selected{% endif %}>Sénégal</option>
+              <option {% if boutique.pays == "Côte d'Ivoire" %}selected{% endif %}>Côte d'Ivoire</option>
+              <option {% if boutique.pays == 'Mali' %}selected{% endif %}>Mali</option>
+              <option {% if boutique.pays == 'Cameroun' %}selected{% endif %}>Cameroun</option>
+              <option {% if boutique.pays == 'Autre' %}selected{% endif %}>Autre</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Ville</label>
+            <input type="text" name="ville" value="{{ boutique.ville|default:'' }}" placeholder="Ex: Ouagadougou"
+                   style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;">
+          </div>
+        </div>
+
+        <div>
+          <label style="display:block;font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">Description</label>
+          <textarea name="description" rows="3" placeholder="Décrivez votre activité..."
+                    style="width:100%;border:1.5px solid #E5E7EB;border-radius:10px;padding:10px 14px;font-size:14px;outline:none;resize:none;">{{ boutique.description|default:'' }}</textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;padding-top:4px;">
+          <button type="submit"
+                  style="flex:1;background:#6366F1;color:#fff;padding:12px;border-radius:10px;font-size:14px;font-weight:600;border:none;cursor:pointer;">
+            {% if boutique %}Enregistrer{% else %}Créer la boutique{% endif %}
+          </button>
+          <a href="{% url 'boutiques:liste' %}"
+             style="padding:12px 20px;border:1.5px solid #E5E7EB;border-radius:10px;font-size:14px;color:#64748B;text-decoration:none;display:flex;align-items:center;">
+            Annuler
+          </a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,136 @@
+<!-- social_media/templates/social_media/creer.html -->
+{% extends 'base.html' %}
+{% block title %}Nouveau Post — Songma{% endblock %}
+{% block page_title %}Créer un post social{% endblock %}
+{% block page_subtitle %}Programmez votre publication sur les réseaux sociaux{% endblock %}
+
+{% block content %}
+<div style="max-width:800px;margin:0 auto;">
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:16px;padding:24px;">
+      
+      <!-- Infos générales -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Titre</label>
+        <input type="text" name="titre" placeholder="Titre de votre publication" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;" required>
+      </div>
+      
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Contenu principal</label>
+        <textarea name="contenu" rows="4" placeholder="Rédigez votre message..." style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;" required></textarea>
+      </div>
+      
+      <!-- Plateformes -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:8px;">Plateformes de diffusion</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          {% for plateforme in plateformes %}
+          <label style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:#F8FAFC;border-radius:8px;cursor:pointer;border:1.5px solid transparent;">
+            <input type="checkbox" name="plateformes" value="{{ plateforme.id }}">
+            <i class="ti ti-brand-{{ plateforme.nom }}"></i>
+            {{ plateforme.get_nom_display }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      
+      <!-- Adaptation par plateforme -->
+      <div style="margin-bottom:16px;">
+        <details>
+          <summary style="cursor:pointer;font-weight:600;color:#6366F1;">Adapter le contenu par plateforme</summary>
+          <div style="margin-top:12px;display:grid;gap:12px;">
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;">Facebook</label>
+              <textarea name="contenu_facebook" rows="2" style="width:100%;padding:8px;border:1.5px solid #E2E8F0;border-radius:8px;" placeholder="Contenu spécifique Facebook"></textarea>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;">Instagram</label>
+              <textarea name="contenu_instagram" rows="2" style="width:100%;padding:8px;border:1.5px solid #E2E8F0;border-radius:8px;" placeholder="Contenu spécifique Instagram"></textarea>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;">LinkedIn</label>
+              <textarea name="contenu_linkedin" rows="2" style="width:100%;padding:8px;border:1.5px solid #E2E8F0;border-radius:8px;" placeholder="Contenu spécifique LinkedIn"></textarea>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;">TikTok</label>
+              <textarea name="contenu_tiktok" rows="2" style="width:100%;padding:8px;border:1.5px solid #E2E8F0;border-radius:8px;" placeholder="Contenu spécifique TikTok"></textarea>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;">Twitter/X</label>
+              <textarea name="contenu_twitter" rows="2" style="width:100%;padding:8px;border:1.5px solid #E2E8F0;border-radius:8px;" placeholder="Contenu spécifique Twitter (max 280 caractères)"></textarea>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;">WhatsApp Business</label>
+              <textarea name="contenu_whatsapp" rows="2" style="width:100%;padding:8px;border:1.5px solid #E2E8F0;border-radius:8px;" placeholder="Contenu spécifique WhatsApp"></textarea>
+            </div>
+          </div>
+        </details>
+      </div>
+      
+      <!-- Hashtags -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Hashtags</label>
+        <input type="text" name="hashtags" placeholder="#Songma #PME #Commerce" value="{{ hashtags_suggestions }}" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+      </div>
+      
+      <!-- Image -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Image</label>
+        <div class="upload-zone" onclick="document.getElementById('imageInput').click()" style="padding:20px;border:2px dashed #E2E8F0;border-radius:12px;text-align:center;cursor:pointer;">
+          <i class="ti ti-photo" style="font-size:24px;color:#94A3B8;"></i>
+          <p style="font-size:13px;color:#64748B;margin:4px 0;">Cliquez pour ajouter une image</p>
+          <p id="imageFileName" style="font-size:12px;color:#6366F1;display:none;"></p>
+        </div>
+        <input type="file" id="imageInput" name="image" accept="image/*" style="display:none;" onchange="document.getElementById('imageFileName').textContent=this.files[0].name;document.getElementById('imageFileName').style.display='block'">
+      </div>
+      
+      <!-- Programmation -->
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Date de programmation</label>
+        <input type="datetime-local" name="date_programmation" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+        <p style="font-size:11px;color:#94A3B8;margin-top:4px;">Laissez vide pour publier maintenant</p>
+      </div>
+      
+      <!-- Utiliser un template -->
+      {% if templates %}
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;font-weight:600;color:#0F172A;display:block;margin-bottom:4px;">Utiliser un template</label>
+        <select id="templateSelect" style="width:100%;padding:10px;border:1.5px solid #E2E8F0;border-radius:12px;">
+          <option value="">-- Sélectionner un template --</option>
+          {% for template in templates %}
+          <option value="{{ template.id }}" data-contenu="{{ template.contenu }}" data-hashtags="{{ template.hashtags }}">{{ template.nom }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      
+      <!-- Actions -->
+      <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;">
+        <button type="submit" name="action" value="brouillon" class="btn-ghost" style="flex:1;justify-content:center;">
+          <i class="ti ti-file"></i> Sauvegarder brouillon
+        </button>
+        <button type="submit" name="action" value="programmer" class="btn-primary" style="flex:1;justify-content:center;">
+          <i class="ti ti-clock"></i> Programmer
+        </button>
+        <button type="submit" name="action" value="publier_maintenant" class="btn-primary" style="flex:1;justify-content:center;background:#10B981;">
+          <i class="ti ti-send"></i> Publier maintenant
+        </button>
+      </div>
+      
+    </div>
+  </form>
+</div>
+
+<script>
+// Remplir automatiquement avec le template
+document.getElementById('templateSelect')?.addEventListener('change', function() {
+  const selected = this.options[this.selectedIndex];
+  if (selected.value) {
+    document.querySelector('textarea[name="contenu"]').value = selected.dataset.contenu || '';
+    document.querySelector('input[name="hashtags"]').value = selected.dataset.hashtags || '';
+  }
+});
+</script>
+{% endblock %}

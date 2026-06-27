@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block title %}Vente #{{ vente.id }} — Songma{% endblock %}
+{% block page_title %}Vente #{{ vente.id }}{% endblock %}
+{% block page_subtitle %}{{ vente.date|date:"d/m/Y à H:i" }}{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 300px;gap:16px;max-width:900px;">
+
+  <!-- Lignes de vente -->
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+    <div style="padding:14px 18px;border-bottom:1px solid #F8FAFC;">
+      <p style="font-size:13px;font-weight:600;color:#0F172A;">Articles vendus</p>
+    </div>
+    {% for ligne in vente.lignes.all %}
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #F8FAFC;">
+      <div style="width:34px;height:34px;background:#EEF2FF;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="ti ti-package" style="font-size:16px;color:#6366F1;" aria-hidden="true"></i>
+      </div>
+      <div style="flex:1;">
+        <p style="font-size:13px;font-weight:600;color:#0F172A;">{{ ligne.nom_produit }}</p>
+        <p style="font-size:12px;color:#94A3B8;">{{ ligne.quantite }} × {{ ligne.prix_unitaire|floatformat:0 }} FCFA</p>
+      </div>
+      <p style="font-size:13px;font-weight:700;color:#0F172A;">{{ ligne.sous_total|floatformat:0 }} FCFA</p>
+    </div>
+    {% endfor %}
+    <div style="padding:14px 18px;display:flex;justify-content:space-between;align-items:center;background:#F8FAFC;">
+      <p style="font-size:14px;font-weight:600;color:#0F172A;">Total</p>
+      <p style="font-size:18px;font-weight:700;color:#6366F1;">{{ vente.montant_total|floatformat:0 }} FCFA</p>
+    </div>
+  </div>
+
+  <!-- Infos vente -->
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    <div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;padding:16px 18px;">
+      <p style="font-size:12px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px;">Informations</p>
+      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F8FAFC;font-size:13px;">
+        <span style="color:#64748B;">Statut</span>
+        <span style="font-weight:600;color:{% if vente.statut == 'paye' %}#166534{% elif vente.statut == 'credit' %}#92400E{% else %}#991B1B{% endif %};">{{ vente.get_statut_display }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F8FAFC;font-size:13px;">
+        <span style="color:#64748B;">Paiement</span>
+        <span style="font-weight:500;color:#0F172A;">{{ vente.get_moyen_paiement_display }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:7px 0;font-size:13px;">
+        <span style="color:#64748B;">Client</span>
+        <span style="font-weight:500;color:#0F172A;">{{ vente.client.nom_complet|default:"Anonyme" }}</span>
+      </div>
+    </div>
+    <a href="{% url 'ventes:liste' %}"
+       style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:11px;text-align:center;font-size:13px;color:#64748B;text-decoration:none;display:block;">
+      ← Retour aux ventes
+    </a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+{% block title %}Ventes — Songma{% endblock %}
+{% block page_title %}Ventes{% endblock %}
+{% block page_subtitle %}Historique de toutes vos ventes{% endblock %}
+
+{% block content %}
+
+<!-- Stats -->
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px;">
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Aujourd'hui</p>
+      <div style="width:32px;height:32px;background:#F0FDF4;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-sun" style="font-size:15px;color:#10B981;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:22px;font-weight:700;color:#0F172A;">{{ total_jour|floatformat:0 }} <span style="font-size:13px;font-weight:500;">FCFA</span></p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">Ce mois</p>
+      <div style="width:32px;height:32px;background:#EEF2FF;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-calendar" style="font-size:15px;color:#6366F1;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:22px;font-weight:700;color:#0F172A;">{{ total_mois|floatformat:0 }} <span style="font-size:13px;font-weight:500;">FCFA</span></p>
+  </div>
+  <div style="background:#fff;border:1px solid #F1F5F9;border-radius:12px;padding:16px 18px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <p style="font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;">En crédit</p>
+      <div style="width:32px;height:32px;background:#FFF7ED;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+        <i class="ti ti-clock" style="font-size:15px;color:#F97316;" aria-hidden="true"></i>
+      </div>
+    </div>
+    <p style="font-size:22px;font-weight:700;color:{% if nb_credit > 0 %}#F97316{% else %}#0F172A{% endif %};">{{ nb_credit }}</p>
+  </div>
+</div>
+
+<!-- Toolbar avec recherche -->
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+  <!-- Barre de recherche -->
+  <div style="position:relative;flex:1;min-width:200px;">
+    <i class="ti ti-search" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#94A3B8;font-size:15px;pointer-events:none;"></i>
+    <input type="text" 
+           id="searchVente" 
+           placeholder="Rechercher un client, #ID..." 
+           oninput="filterVentes()"
+           style="width:100%;padding-left:35px !important;border:1px solid #E2E8F0;border-radius:9px;font-size:13px;outline:none;transition:border-color 0.2s;"
+           onfocus="this.style.borderColor='#6366F1'"
+           onblur="this.style.borderColor='#E2E8F0'">
+  </div>
+
+  <!-- Filtres rapides -->
+  <div style="display:flex;gap:6px;">
+    <button class="pill-filter active" onclick="setFilter('tous',this)" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;cursor:pointer;transition:all 0.15s;">Tous</button>
+    <button class="pill-filter" onclick="setFilter('paye',this)" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;cursor:pointer;transition:all 0.15s;">Payé</button>
+    <button class="pill-filter" onclick="setFilter('credit',this)" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;cursor:pointer;transition:all 0.15s;">Crédit</button>
+    <button class="pill-filter" onclick="setFilter('annule',this)" style="padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;border:1.5px solid #E2E8F0;background:#fff;color:#64748B;cursor:pointer;transition:all 0.15s;">Annulé</button>
+  </div>
+
+  <!-- Bouton nouvelle vente -->
+  <div style="margin-left:auto;">
+    <a href="{% url 'ventes:nouvelle' %}"
+       style="background:#6366F1;color:#fff;padding:10px 20px;border-radius:9px;font-size:13px;font-weight:600;text-decoration:none;display:flex;align-items:center;gap:7px;white-space:nowrap;">
+      <i class="ti ti-plus" aria-hidden="true"></i> Nouvelle vente
+    </a>
+  </div>
+</div>
+
+<!-- Tableau -->
+<div style="background:#fff;border:1px solid #F1F5F9;border-radius:14px;overflow:hidden;">
+  {% if ventes %}
+  <table style="width:100%;border-collapse:collapse;">
+    <thead style="background:#F8FAFC;">
+      <tr>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">#</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Client</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Montant</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Paiement</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Statut</th>
+        <th style="text-align:left;padding:11px 18px;font-size:11px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.04em;">Date</th>
+        <th style="padding:11px 18px;"></th>
+      </tr>
+    </thead>
+    <tbody id="venteTbody">
+      {% for vente in ventes %}
+      <tr class="vente-row" 
+          data-id="{{ vente.id }}" 
+          data-client="{{ vente.client.nom_complet|default:'Anonyme'|lower }}"
+          data-statut="{{ vente.statut }}"
+          style="border-top:1px solid #F8FAFC;">
+        <td style="padding:12px 18px;font-size:12px;color:#94A3B8;font-weight:500;">#{{ vente.id }}</td>
+        <td style="padding:12px 18px;">
+          {% if vente.client %}
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="width:28px;height:28px;border-radius:7px;background:#EEF2FF;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#6366F1;">
+                {{ vente.client.initiales }}
+              </div>
+              <span style="font-size:13px;font-weight:500;color:#0F172A;" class="client-nom">{{ vente.client.nom_complet }}</span>
+            </div>
+          {% else %}
+            <span style="font-size:13px;color:#94A3B8;">Anonyme</span>
+          {% endif %}
+        </td>
+        <td style="padding:12px 18px;font-size:13px;font-weight:700;color:#0F172A;">{{ vente.montant_total|floatformat:0 }} FCFA</td>
+        <td style="padding:12px 18px;">
+          <span style="font-size:12px;color:#64748B;display:flex;align-items:center;gap:5px;">
+            <i class="ti ti-{% if vente.moyen_paiement == 'wave' %}wave-square{% elif vente.moyen_paiement == 'especes' %}cash{% else %}credit-card{% endif %}" style="font-size:14px;" aria-hidden="true"></i>
+            {{ vente.get_moyen_paiement_display }}
+          </span>
+        </td>
+        <td style="padding:12px 18px;">
+          <span style="font-size:11px;font-weight:600;padding:3px 9px;border-radius:5px;
+            {% if vente.statut == 'paye' %}background:#DCFCE7;color:#166534;
+            {% elif vente.statut == 'credit' %}background:#FEF3C7;color:#92400E;
+            {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+            {{ vente.get_statut_display }}
+          </span>
+        </td>
+        <td style="padding:12px 18px;font-size:12px;color:#64748B;">{{ vente.date|date:"d/m/Y H:i" }}</td>
+        <td style="padding:12px 18px;text-align:right;">
+          {% if vente.statut == 'credit' %}
+            <a href="{% url 'ventes:rembourser' vente.pk %}" style="font-size:12px;color:#F97316;font-weight:600;text-decoration:none;margin-right:10px;">Rembourser</a>
+          {% endif %}
+          <a href="{% url 'ventes:detail' vente.pk %}" style="font-size:12px;color:#6366F1;font-weight:600;text-decoration:none;">Voir →</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  
+  <!-- Message quand aucun résultat -->
+  <div id="emptyVenteSearch" style="display:none;padding:40px;text-align:center;">
+    <i class="ti ti-search-off" style="font-size:32px;color:#E2E8F0;display:block;margin-bottom:8px;" aria-hidden="true"></i>
+    <p style="font-size:13px;color:#94A3B8;">Aucune vente ne correspond à votre recherche.</p>
+  </div>
+  
+  {% else %}
+  <div style="padding:60px;text-align:center;">
+    <i class="ti ti-receipt" style="font-size:40px;color:#E2E8F0;display:block;margin-bottom:12px;" aria-hidden="true"></i>
+    <p style="font-size:14px;color:#94A3B8;margin-bottom:8px;">Aucune vente enregistrée.</p>
+    <a href="{% url 'ventes:nouvelle' %}" style="font-size:13px;color:#6366F1;font-weight:600;text-decoration:none;">Enregistrer la première vente →</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Scripts -->
+<script>
+// Filtre actif
+let activeFilter = 'tous';
+
+// Fonction de recherche/filtrage
+function filterVentes() {
+  const searchText = document.getElementById('searchVente').value.toLowerCase().trim();
+  const rows = document.querySelectorAll('.vente-row');
+  let visible = 0;
+  
+  rows.forEach(row => {
+    const id = row.dataset.id || '';
+    const client = row.dataset.client || '';
+    const statut = row.dataset.statut || '';
+    
+    const matchSearch = id.includes(searchText) || client.includes(searchText);
+    const matchFilter = activeFilter === 'tous' || statut === activeFilter;
+    
+    if (matchSearch && matchFilter) {
+      row.style.display = '';
+      visible++;
+    } else {
+      row.style.display = 'none';
+    }
+  });
+  
+  const emptyMsg = document.getElementById('emptyVenteSearch');
+  if (emptyMsg) {
+    emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+  }
+}
+
+// Changement de filtre
+function setFilter(filter, btn) {
+  activeFilter = filter;
+  
+  // Mettre à jour l'état actif des boutons
+  document.querySelectorAll('.pill-filter').forEach(b => {
+    b.classList.remove('active');
+    b.style.background = '#fff';
+    b.style.color = '#64748B';
+    b.style.borderColor = '#E2E8F0';
+  });
+  
+  if (btn) {
+    btn.classList.add('active');
+    btn.style.background = '#EEF2FF';
+    btn.style.color = '#4F46E5';
+    btn.style.borderColor = '#A5B4FC';
+  }
+  
+  filterVentes();
+}
+
+// Initialiser le premier bouton comme actif
+document.addEventListener('DOMContentLoaded', function() {
+  const firstBtn = document.querySelector('.pill-filter');
+  if (firstBtn) {
+    firstBtn.style.background = '#EEF2FF';
+    firstBtn.style.color = '#4F46E5';
+    firstBtn.style.borderColor = '#A5B4FC';
+  }
+});
+</script>
+
+<style>
+.pill-filter.active {
+  background: #EEF2FF !important;
+  color: #4F46E5 !important;
+  border-color: #A5B4FC !important;
+}
+</style>
+
+{% endblock %}

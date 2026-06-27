@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Remboursement — Songma{% endblock %}
+{% block page_title %}Enregistrer un remboursement{% endblock %}
+{% block page_subtitle %}Vente #{{ vente.pk }} — {{ vente.client.nom_complet|default:"Client anonyme" }}{% endblock %}
+
+{% block content %}
+<div class="max-w-md">
+  <div class="card p-7">
+
+    <div style="background:#FFF7ED;border-radius:10px;padding:14px 16px;margin-bottom:20px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:#92400E;margin-bottom:4px;">
+        <span>Montant total</span>
+        <span style="font-weight:600;">{{ vente.montant_total|floatformat:0 }} FCFA</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:#92400E;margin-bottom:4px;">
+        <span>Déjà remboursé</span>
+        <span style="font-weight:600;">{{ montant_rembourse|floatformat:0 }} FCFA</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;color:#92400E;font-weight:700;border-top:1px solid #FED7AA;padding-top:6px;margin-top:6px;">
+        <span>Solde dû</span>
+        <span>{{ solde_du|floatformat:0 }} FCFA</span>
+      </div>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <div class="space-y-5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Montant remboursé (FCFA) *</label>
+          <input type="number" name="montant" placeholder="Ex: 5000" min="1" max="{{ solde_du|floatformat:0 }}" class="w-full" required>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Moyen de paiement</label>
+          <select name="moyen_paiement" class="w-full">
+            <option value="especes">Espèces</option>
+            <option value="wave">Wave</option>
+            <option value="orange_money">Orange Money</option>
+            <option value="mtn">MTN Mobile Money</option>
+            <option value="virement">Virement bancaire</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-500 mb-1.5">Notes</label>
+          <textarea name="notes" rows="2" placeholder="Notes..." class="w-full resize-none"></textarea>
+        </div>
+      </div>
+      <div class="flex gap-3 mt-7">
+        <button type="submit" class="btn-primary flex-1 justify-center">
+          Enregistrer le remboursement
+        </button>
+        <a href="{% url 'ventes:detail' vente.pk %}" class="btn-ghost">
+          Annuler
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

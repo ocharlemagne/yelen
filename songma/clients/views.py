@@ -1,13 +1,16 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
-from django.db.models import Q
-from .models import Client, Transaction
-from .forms import ClientForm, TransactionForm
+from django.db.models import Q, F, Sum
+# from django
+from .models import Client, Vente, Produit, LigneVente
+from .forms import ClientForm, VenteForm
 from groq import Groq
 from django.contrib.auth.decorators import login_required
 import os
 import logging
-
+from .utils import get_boutique_active
+from django.utils import timezone
+from datetime import timedelta
 from django.conf import settings
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_protect
@@ -23,6 +26,10 @@ def liste_clients(request):
     segment = request.GET.get('segment', '')
     recherche = request.GET.get('q', '')
 
+    boutique = get_boutique_active(request)
+    if not boutique:
+        return redirect('boutiques:creer')
+    
     clients = Client.objects.all()
 
     if segment:
@@ -48,22 +55,25 @@ def liste_clients(request):
 @login_required(login_url='/accounts/connexion/')
 def detail_client(request, pk):
     client = get_object_or_404(Client, pk=pk)
-    transactions = client.transactions.all()[:10]
+    ventes = client.ventes.all()[:10]
     conseil_ia = _conseil_ia(client)
 
     contexte = {
         'client': client,
-        'transactions': transactions,
+        'ventes': ventes,
         'conseil_ia': conseil_ia,
     }
     return render(request, 'clients/detail.html', contexte)
 
 
 def creer_client(request):
+    boutique = get_boutique_active(request)
     if request.method == 'POST':
         form = ClientForm(request.POST)
         if form.is_valid():
-            client = form.save()
+            client = form.save(commit=False)
+            client.boutique = boutique
+            client.save()
             messages.success(request, f"Client {client.nom_complet()} créé avec succès.")
             return redirect('clients:detail', pk=client.pk)
     else:
@@ -87,15 +97,15 @@ def modifier_client(request, pk):
 def ajouter_paiement(request, pk):
     client = get_object_or_404(Client, pk=pk)
     if request.method == 'POST':
-        form = TransactionForm(request.POST)
+        form = VenteForm(request.POST)
         if form.is_valid():
-            transaction = form.save(commit=False)
-            transaction.client = client
-            transaction.save()
-            messages.success(request, f"Paiement de {transaction.montant} FCFA enregistré.")
+            vente = form.save(commit=False)
+            vente.client = client
+            vente.save()
+            messages.success(request, f"Paiement de {vente.montant_total} FCFA enregistré.")
             return redirect('clients:detail', pk=client.pk)
     else:
-        form = TransactionForm()
+        form = VenteForm()
     return render(request, 'clients/paiement.html', {'form': form, 'client': client})
 
 
@@ -562,3 +572,150 @@ def supprimer(request, pk):
         return redirect('clients:liste')
     
     return redirect('clients:detail', pk=pk)
+
+
+
+@login_required
+def prediction_rupture(request):
+    boutique = request.user.boutiques.first()
+    if not boutique:
+        return render(request, 'produits/prediction.html', {'error': 'Aucune boutique trouvée'})
+    
+    # Produits déjà en rupture
+    en_rupture = Produit.objects.filter(
+        boutique=boutique,
+        est_actif=True,
+        stock_actuel__lte=F('stock_minimum')
+    )
+    
+    # Produits à risque (prédiction)
+    a_risque = []
+    trente_jours = timezone.now() - timedelta(days=30)
+    
+    for produit in Produit.objects.filter(boutique=boutique, est_actif=True):
+        if produit.stock_actuel <= produit.stock_minimum:
+            continue
+            
+        # Ventes des 30 derniers jours
+        ventes_recentes = LigneVente.objects.filter(
+            produit=produit,
+            vente__date__gte=trente_jours
+        ).aggregate(total=Sum('quantite'))['total'] or 0
+        
+        if ventes_recentes == 0:
+            continue
+            
+        # Estimation des jours restants
+        jours_restants = (produit.stock_actuel / (ventes_recentes / 30))
+        
+        if jours_restants <= 7:  # Rupture dans moins d'une semaine
+            a_risque.append({
+                'produit': produit,
+                'jours_restants': int(jours_restants),
+                'ventes_mensuelles': int(ventes_recentes)
+            })
+    
+    return render(request, 'produits/prediction.html', {
+        'en_rupture': en_rupture,
+        'a_risque': sorted(a_risque, key=lambda x: x['jours_restants']),
+    })
+
+
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.contrib.auth.decorators import login_required
+from groq import Groq
+from django.conf import settings
+import json
+import re
+
+@csrf_exempt
+@login_required
+def assistant_vocal(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Méthode non autorisée'}, status=405)
+    
+    try:
+        data = json.loads(request.body)
+        texte = data.get('texte', '')
+        
+        if not texte:
+            return JsonResponse({'error': 'Texte vide'}, status=400)
+        
+        # Analyse de l'intention
+        intention = analyser_intention(texte)
+        
+        # Exécution de l'action correspondante
+        resultat = executer_action(intention, request.user)
+        
+        return JsonResponse(resultat)
+        
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+def analyser_intention(texte):
+    """Analyse l'intention derrière la phrase de l'utilisateur"""
+    
+    texte_lower = texte.lower()
+    
+    # Patterns de reconnaissance
+    patterns = {
+        'relance': r'(relance|relancer|inactif|inactifs)',
+        'ventes': r'(ventes|chiffre d\'affaires|ca|recettes)',
+        'vip': r'(vip|meilleur client|meilleurs clients)',
+        'stock': r'(stock|rupture|approvisionnement|commander)',
+        'client': r'(ajouter|créer|nouveau client)',
+        'segment': r'(segment|catégorie|type de client)'
+    }
+    
+    for action, pattern in patterns.items():
+        if re.search(pattern, texte_lower):
+            return action
+    
+    return 'general'
+
+def executer_action(intention, user):
+    """Exécute l'action correspondante"""
+    
+    from clients.models import Client, Transaction, Produit
+    # from produits.models import Produit
+    
+    boutique = user.boutiques.first()
+    
+    if intention == 'relance':
+        nb_inactifs = Client.objects.filter(
+            boutique=boutique,
+            segment='inactif'
+        ).count()
+        return {
+            'reponse': f"Vous avez {nb_inactifs} clients inactifs à relancer. Je peux envoyer un SMS automatique.",
+            'action': 'relance',
+            'donnees': {'nb': nb_inactifs}
+        }
+    
+    elif intention == 'ventes':
+        total = Vente.objects.filter(boutique=boutique, statut=Vente.STATUT_PAYE).aggregate(
+            total=Sum('montant_total')
+        )['total'] or 0
+        return {
+            'reponse': f"Votre chiffre d'affaires total est de {total:,.0f} FCFA.",
+            'action': 'ventes',
+            'donnees': {'total': total}
+        }
+    
+    elif intention == 'stock':
+        en_rupture = Produit.objects.filter(
+            boutique=boutique,
+            stock_actuel__lte=F('stock_minimum')
+        ).count()
+        return {
+            'reponse': f"Vous avez {en_rupture} produits en rupture de stock.",
+            'action': 'stock',
+            'donnees': {'rupture': en_rupture}
+        }
+    
+    else:
+        return {
+            'reponse': "Je peux vous aider avec : les relances clients, les ventes, les stocks, ou la gestion des segments. Que voulez-vous faire ?",
+            'action': 'general'
+        }

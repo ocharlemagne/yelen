@@ -132,7 +132,7 @@
       width: 100%;
       border: 1.5px solid #E2E8F0;
       border-radius: 12px;
-      padding: 10px 14px;
+      padding: 10px 14px !important;
       font-size: 14px;
       color: #0F172A;
       outline: none;
@@ -199,7 +199,26 @@
       </div>
     </div>
   </div>
+  {% load boutique_tags %}
+  {% get_boutique_active request as boutique_active %}
 
+  <!-- Sélecteur boutique -->
+  <div style="margin:0 10px 8px;background:#F8FAFC;border:1px solid #F1F5F9;border-radius:10px;padding:10px 12px;">
+    <p style="font-size:10px;font-weight:600;color:#94A3B8;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;">Boutique active</p>
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <div style="width:26px;height:26px;background:#EEF2FF;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <i class="ti ti-building-store" style="font-size:13px;color:#6366F1;" aria-hidden="true"></i>
+        </div>
+        <p style="font-size:12px;font-weight:600;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          {% if boutique_active %}{{ boutique_active.nom }}{% else %}Aucune boutique{% endif %}
+        </p>
+      </div>
+      <a href="{% url 'boutiques:liste' %}" style="flex-shrink:0;">
+        <i class="ti ti-list" style="font-size:14px;color:#94A3B8;" aria-hidden="true"></i>
+      </a>
+    </div>
+  </div>
   <!-- Nav -->
   <nav style="flex:1; padding:8px 0;">
     <p style="color:#94A3B8; font-size:11px; font-weight:600; letter-spacing:0.05em; padding:8px 24px 8px; text-transform:uppercase;">Menu</p>
@@ -209,14 +228,40 @@
     <a href="{% url 'clients:liste' %}" class="nav-link {% if request.resolver_match.app_name == 'clients' %}active{% endif %}">
       <i class="ti ti-users" style="font-size:18px;"></i> Clients
     </a>
-    <a href="#" class="nav-link disabled">
-      <i class="ti ti-receipt" style="font-size:18px;"></i> Ventes
+    
+    <a href="{% url 'ventes:liste' %}" class="nav-link {% if request.resolver_match.app_name == 'ventes' and request.resolver_match.url_name != 'produits' and request.resolver_match.url_name != 'ajouter_produit' and request.resolver_match.url_name != 'modifier_produit' %}active{% endif %}">
+      <i class="ti ti-receipt" style="font-size:16px;" aria-hidden="true"></i> Ventes
     </a>
-    <a href="#" class="nav-link disabled">
-      <i class="ti ti-message-2" style="font-size:18px;"></i> Communication
+    <a href="{% url 'ventes:produits' %}" class="nav-link {% if request.resolver_match.url_name == 'produits' or request.resolver_match.url_name == 'ajouter_produit' or request.resolver_match.url_name == 'modifier_produit' %}active{% endif %}">
+      <i class="ti ti-package" style="font-size:16px;" aria-hidden="true"></i> Produits
     </a>
-    <a href="#" class="nav-link disabled">
-      <i class="ti ti-chart-bar" style="font-size:18px;"></i> Rapports
+    <a href="{% url 'communication:liste' %}" class="nav-link {% if request.resolver_match.app_name == 'communication' %}active{% endif %}">
+      <i class="ti ti-message-2" style="font-size:16px;" aria-hidden="true"></i> Marketing
+    </a>
+    <a href="{% url 'rapports:index' %}" class="nav-link {% if request.resolver_match.app_name == 'rapports' %}active{% endif %}">
+      <i class="ti ti-chart-pie" style="font-size:16px;" aria-hidden="true"></i> Rapports
+    </a>
+    
+    {% comment %} <a href="{% url 'devis:liste' %}" class="nav-link {% if request.resolver_match.app_name == 'devis' %}active{% endif %}">
+        <i class="ti ti-file-invoice" style="font-size:16px;" aria-hidden="true"></i> Devis
+    </a>
+    
+    <a href="{% url 'formalites:liste' %}" class="nav-link {% if request.resolver_match.app_name == 'formalites' %}active{% endif %}">
+        <i class="ti ti-building" style="font-size:16px;" aria-hidden="true"></i> Formalités
+    </a> {% endcomment %}
+    <a href="{% url 'devis:liste' %}" 
+      class="nav-link {% if request.resolver_match.app_name == 'devis' or request.resolver_match.app_name == 'formalites' %}active{% endif %}">
+        <i class="ti ti-files" style="font-size:16px;" aria-hidden="true"></i> Documents
+    </a>
+    {% comment %} <a href="{% url 'social:posts' %}" class="nav-link {% if request.resolver_match.app_name == 'social' %}active{% endif %}">
+        <i class="ti ti-brand-instagram" style="font-size:16px;" aria-hidden="true"></i> Social Media
+    </a> {% endcomment %}
+    
+    <a href="{% url 'chariow:configuration' %}" class="nav-link {% if request.resolver_match.app_name == 'chariow' %}active{% endif %}">
+        <i class="ti ti-shopping-cart" style="font-size:16px;" aria-hidden="true"></i> Chariow
+    </a>
+    <a href="{% url 'ia:chat' %}" class="nav-link {% if request.resolver_match.app_name == 'ia' %}active{% endif %}">
+      <i class="ti ti-sparkles" style="font-size:16px;" aria-hidden="true"></i> Copilote IA
     </a>
   </nav>
 
@@ -280,6 +325,74 @@
   </main>
 </div>
 
+<!-- Bouton FAB central -->
+<div id="fab-container" style="position:fixed;bottom:28px;right:28px;z-index:1000;">
+    
+    <!-- Menu déroulant (caché par défaut) -->
+    <div id="fab-menu" style="display:none;flex-direction:column;gap:10px;margin-bottom:12px;align-items:flex-end;">
+        
+        <a href="{% url 'devis:creer' %}" 
+           style="display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #E2E8F0;
+                  padding:10px 16px;border-radius:12px;text-decoration:none;color:#0F172A;
+                  font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.1);
+                  white-space:nowrap;transition:all 0.2s;">
+            <span style="width:32px;height:32px;background:#EEF2FF;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                <i class="ti ti-file-invoice" style="color:#4F46E5;font-size:16px;"></i>
+            </span>
+            Créer un devis
+        </a>
+
+        <a href="{% url 'formalites:creer' %}" 
+           style="display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #E2E8F0;
+                  padding:10px 16px;border-radius:12px;text-decoration:none;color:#0F172A;
+                  font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.1);
+                  white-space:nowrap;transition:all 0.2s;">
+            <span style="width:32px;height:32px;background:#F0FDF4;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                <i class="ti ti-building" style="color:#16A34A;font-size:16px;"></i>
+            </span>
+            Formalité administrative
+        </a>
+
+        <a href="{% if request.resolver_match.app_name == 'devis' %}{% url 'ia:chat' %}?sujet=devis{% elif request.resolver_match.app_name == 'formalites' %}{% url 'ia:chat' %}?sujet=formalite{% else %}{% url 'ia:chat' %}{% endif %}"
+           style="display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid #E2E8F0;
+                  padding:10px 16px;border-radius:12px;text-decoration:none;color:#0F172A;
+                  font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,0.1);
+                  white-space:nowrap;transition:all 0.2s;">
+            <span style="width:32px;height:32px;background:#FFF7ED;border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                <i class="ti ti-robot" style="color:#EA580C;font-size:16px;"></i>
+            </span>
+            Demander à Songma AI
+        </a>
+
+    </div>
+
+    <!-- Bouton principal -->
+    <button id="fab-btn" onclick="toggleFab()"
+            style="width:56px;height:56px;background:linear-gradient(135deg,#4F46E5,#7C3AED);
+                   border:none;border-radius:16px;cursor:pointer;display:flex;align-items:center;
+                   justify-content:center;box-shadow:0 4px 16px rgba(79,70,229,0.4);transition:all 0.3s;">
+        <i id="fab-icon" class="ti ti-plus" style="color:#fff;font-size:24px;transition:transform 0.3s;"></i>
+    </button>
+</div>
+
+<script>
+function toggleFab() {
+    const menu = document.getElementById('fab-menu');
+    const icon = document.getElementById('fab-icon');
+    const isOpen = menu.style.display === 'flex';
+    menu.style.display = isOpen ? 'none' : 'flex';
+    icon.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(45deg)';
+}
+
+// Fermer si clic en dehors
+document.addEventListener('click', function(e) {
+    const container = document.getElementById('fab-container');
+    if (!container.contains(e.target)) {
+        document.getElementById('fab-menu').style.display = 'none';
+        document.getElementById('fab-icon').style.transform = 'rotate(0deg)';
+    }
+});
+</script>
 <script>
   // Theme toggle (Light / Dark)
   document.addEventListener('DOMContentLoaded', function() {
